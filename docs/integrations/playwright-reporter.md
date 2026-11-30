@@ -56,6 +56,8 @@ export default defineConfig({
       // createCycle: true,               // also create a Test Cycle for this run
       // cycleId: '<cycle id>',           // add this run to an existing Test Cycle
       // ciOnly: true,                    // report only from CI, never from a laptop
+      // artifacts: { traces: false },    // keep traces (headers, cookies) on the machine
+      // dryRun: true,                    // write the payload to a file, send nothing
       // debug: true,                     // log reporter activity to stderr
     }],
   ],
@@ -66,8 +68,8 @@ export default defineConfig({
 
 | Option | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `apiKey` | string | Yes | — | Your Agnox API key. |
-| `projectId` | string | Yes | — | The Agnox project the run belongs to. |
+| `apiKey` | string | Yes* | — | Your Agnox API key. *Not needed for a `dryRun`. |
+| `projectId` | string | Yes* | — | The Agnox project the run belongs to. *Not needed for a `dryRun`. |
 | `baseUrl` | string | No | `https://api.agnox.dev` | The Agnox API URL. **Not** your application's URL — leave it unset. |
 | `runName` | string | No | — | Label for the run (also the Test Cycle name when `createCycle` is on). |
 | `environment` | `'development' \| 'staging' \| 'production'` | No | `'production'` | Environment recorded on the run. |
@@ -76,6 +78,14 @@ export default defineConfig({
 | `cycleId` | string | No | — | Add the run to an existing Test Cycle of the same project. Takes precedence over `createCycle`. |
 | `ciOnly` | boolean | No | `false` | Report only from CI. Outside CI the reporter does nothing and prints one line. Also enabled by `AGNOX_CI_ONLY=true`; `AGNOX_REPORT=true` overrides it. |
 | `source` | `'external-ci' \| 'local'` | No | detected | Overrides the detected source. `'external_ci'` is accepted too. |
+| `redactSecrets` | boolean | No | `true` | Remove secrets (tokens, JWTs, auth headers, cookies, secret URL parameters) from everything sent. See [Privacy & Redaction](#privacy--redaction). |
+| `redactPatterns` | `RegExp[]` | No | — | Extra patterns to replace with `[REDACTED]`. |
+| `enabled` | boolean | No | `true` | `false` turns the reporter off: no request is made. |
+| `skipLocalRuns` | boolean | No | `false` | Don't report runs outside CI. Same as `ciOnly`. |
+| `artifacts` | `boolean \| { traces?, screenshots?, videos? }` | No | `true` | Which kinds of attachment are uploaded. `{ traces: false }` keeps traces local. |
+| `context` | `{ domSnapshot?, console?, network?, pageErrors?, logs? }` | No | all `true` | Which failure context and output is sent. |
+| `dryRun` | boolean | No | `false` | Write the payload to a local file instead of sending it. |
+| `dryRunOutput` | string | No | `<rootDir>/agnox-dry-run.json` | Where the dry run writes. |
 | `flushIntervalMs` | number | No | `2000` | How often buffered events are sent. |
 | `maxBatchSize` | number | No | `50` | Events per batch before an early flush. |
 | `debug` | boolean | No | `false` | Log reporter activity to stderr. |
@@ -127,7 +137,7 @@ To stop local runs from being reported at all, turn on `ciOnly`:
 or set `AGNOX_CI_ONLY=true` in your shell profile. Outside CI the reporter then prints one line and does nothing else:
 
 ```
-[agnox] Skipped reporting: ciOnly is on and this is not a CI run. Set AGNOX_REPORT=true to report this run.
+[agnox] Skipped reporting: ciOnly / skipLocalRuns is on and this is not a CI run. Set AGNOX_REPORT=true to report this run.
 ```
 
 To report one local run anyway (for example, to check your setup), run it with `AGNOX_REPORT=true`:
@@ -136,7 +146,7 @@ To report one local run anyway (for example, to check your setup), run it with `
 AGNOX_REPORT=true npx playwright test
 ```
 
-`ciOnly` is off by default so that a first run from your laptop shows up in Agnox without extra configuration.
+`ciOnly` is off by default so that a first run from your laptop shows up in Agnox without extra configuration. `skipLocalRuns: true` is the same option under another name.
 
 > **Upgrading from 2.4.x or earlier:** older versions reported every run, laptop runs included, as External CI. Runs already recorded keep that source. Agnox servers that predate local runs accept 2.5.0 too: the reporter then records the run as External CI.
 
@@ -198,6 +208,63 @@ More CI examples: [GitHub Actions & CI/CD →](./github-actions)
 
 ---
 
+## Privacy & Redaction
+
+From **v2.6.0** the reporter removes secrets on your machine, before any request leaves it, and lets you keep whole kinds of data local.
+
+### Secret redaction (on by default)
+
+Before sending, the reporter replaces these with `[REDACTED]`:
+
+- `Authorization`, `Proxy-Authorization`, `Cookie` / `Set-Cookie`, `x-api-key` and `x-auth-token` header values, and `Bearer` tokens;
+- JWTs (`eyJ…`);
+- secret URL parameters, in the query string or the fragment: `token`, `key`, `api_key`, `password`, `secret`, `auth`, `access_token`, `client_secret`, signatures (`sig`, `X-Amz-Signature`, …) and any name ending in `token`, `secret` or `password`;
+- credentials in URLs (`https://user:password@host`);
+- `NAME=value` and `"name": "value"` pairs whose name ends in `password`, `secret`, `token`, `api_key` and the like;
+- common provider keys (GitHub, Stripe, AWS, OpenAI, Anthropic, Google, Slack, SendGrid) and PEM private keys;
+- anything matching your own `redactPatterns`.
+
+Redaction covers log output (stdout/stderr), test errors, step titles, the failure context (page and console errors, page and request URLs, the DOM snapshot), the run name, CI repository and run URLs, text artifacts (`error-context.md`, `.txt`, `.json`) and the reporter's own `debug` output. It runs before anything is shortened, so a secret at a length limit is not cut in half and missed. Test titles and spec file names are not changed: run history and flaky-test detection depend on them.
+
+```typescript
+['@agnox/playwright-reporter', {
+  apiKey: process.env.AGNOX_API_KEY,
+  projectId: process.env.AGNOX_PROJECT_ID,
+  redactPatterns: [/ACME-[0-9]{8}/, /internal-customer-id=\w+/],  // optional, every match replaced
+  // redactSecrets: false,   // turns the built-in rules off; redactPatterns still apply
+}],
+```
+
+Agnox applies the same rules again when it receives the data, so runs from older reporter versions are redacted too before they are stored.
+
+> **Traces, videos and screenshots cannot be redacted.** They are binary files. A Playwright trace records every request with its headers, cookies and bodies. If your tests use real credentials, keep traces on the machine with `artifacts: { traces: false }`.
+
+### Choosing what is sent
+
+| Option | Effect |
+|---|---|
+| `enabled: false` | The reporter does nothing: no request, no output. For example `enabled: !!process.env.AGNOX_REPORT` (opt-in) or `enabled: process.env.TARGET_ENV !== 'production'`. |
+| `skipLocalRuns: true` | Runs outside CI are not reported. Same as `ciOnly`; `AGNOX_REPORT=true` still forces reporting. |
+| `artifacts: false` | No attachment is uploaded. Results are still reported. |
+| `artifacts: { traces: false }` | Traces stay local; screenshots and videos are still uploaded. `screenshots` and `videos` work the same way. Kinds you leave out stay on. |
+| `context: { domSnapshot: false }` | No DOM snapshot: neither the ARIA snapshot nor Playwright's `error-context.md` (as context or as an artifact). Test ids are still sent. |
+| `context: { console: false }` | No browser console errors. |
+| `context: { network: false }` | No failed-request list. |
+| `context: { pageErrors: false }` | No uncaught page exceptions. |
+| `context: { logs: false }` | The test runner's stdout/stderr (`console.log` in tests) is not streamed. |
+
+`uploadArtifacts` still decides *which tests'* attachments are uploaded; `artifacts` decides *which kinds*.
+
+### Dry run: audit the payload
+
+```typescript
+['@agnox/playwright-reporter', { dryRun: true }],
+```
+
+With `dryRun: true` the reporter runs exactly as it would (capture, the options above, redaction, batching) but sends nothing. It writes every request it would have made to `agnox-dry-run.json` next to your Playwright config (or to `dryRunOutput`): the JSON body of each setup, event and teardown call, and a list of the artifacts it would upload, with their kind, size and, for text files, their redacted content. The API key is never written. A dry run needs no `apiKey` or `projectId`, so a security team can review the output before reporting is turned on. Add `agnox-dry-run.json` to your `.gitignore`.
+
+---
+
 ## Enabling Runtime Context (Recommended)
 
 Import `test` and `expect` from the reporter instead of `@playwright/test` to upgrade AI Root Cause Analysis from log parsing to structured, failure-time diagnostics. At the moment a test fails, the reporter captures:
@@ -255,7 +322,7 @@ See [Plans & Quotas →](../core-features/organization#billing--plans).
 2. **Do not set `baseUrl` to your application's URL.** The reporter's `baseUrl` is the Agnox API (`https://api.agnox.dev`) and is already the default. Your app's URL goes in Playwright's `use.baseURL`.
 3. Temporarily set `debug: true` to see what the reporter is doing.
 4. A run from your laptop is a **Local** run: once the project has CI or hosted runs, pick **Local** under **Execution source** to see it.
-5. If the reporter printed `Skipped reporting: ciOnly is on`, `ciOnly` or `AGNOX_CI_ONLY=true` is set: run with `AGNOX_REPORT=true` to report this run.
+5. If the reporter printed `Skipped reporting: ciOnly / skipLocalRuns is on`, `ciOnly`, `skipLocalRuns` or `AGNOX_CI_ONLY=true` is set: run with `AGNOX_REPORT=true` to report this run.
 
 ### `Cannot find module '@agnox/playwright-reporter'`
 
