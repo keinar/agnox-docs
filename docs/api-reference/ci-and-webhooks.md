@@ -99,8 +99,10 @@ curl -sS --fail-with-body -X POST https://api.agnox.dev/api/ci/trigger \
     "ciContext": {
       "source": "github",
       "repository": "myorg/my-repo",
+      "branch": "feature/checkout",
       "prNumber": 42,
-      "commitSha": "abc1234"
+      "commitSha": "abc1234",
+      "runUrl": "https://github.com/myorg/my-repo/actions/runs/123"
     }
   }'
 ```
@@ -119,9 +121,13 @@ curl -sS --fail-with-body -X POST https://api.agnox.dev/api/ci/trigger \
 | `config.envVars` | object | No | Extra environment variables for this run (string values) |
 | `ciContext` | object | Yes | Where the run comes from |
 | `ciContext.source` | string | Yes | `github`, `gitlab`, `azure`, `jenkins` or `webhook` (use `webhook` for any other CI, e.g. Bitbucket) |
-| `ciContext.repository` | string | No | `owner/repo` |
+| `ciContext.repository` | string | No | `owner/repo` (max 300 characters; credentials in a URL are removed) |
+| `ciContext.branch` | string | No | Branch the run tests |
 | `ciContext.prNumber` | integer | No | Pull request number |
 | `ciContext.commitSha` | string | No | Commit SHA |
+| `ciContext.runUrl` | string | No | Link to the CI run (http or https) |
+
+The CI metadata is stored on the run. With `source: "github"`, a `repository`, and a `commitSha` or `branch`, Root Cause Analysis reads the failing test's code and the changes since the last passing run from GitHub (needs the GitHub integration).
 | `createCycle` | boolean | No | Also create a Test Cycle for this run |
 | `cycleId` | string | No | Add the run to an existing Test Cycle of the same project |
 
