@@ -68,7 +68,14 @@ Quarantine takes a test's failures out of the pass/fail decision while it keeps 
 
 ### Automatic quarantine
 
-With **Auto-Quarantine** enabled for a project (**Settings → Run Settings**), a test whose **3 most recent runs all failed** is quarantined automatically. A test that was quarantined automatically leaves quarantine as soon as its latest run passes.
+With **Auto-Quarantine** enabled for a project (**Settings → Run Settings**), Agnox quarantines a test automatically only when it is **genuinely flaky** in its last 10 runs: it flips between pass and fail at least 3 times (with at least 2 failures), or passes only on retry in at least 2 runs, and the latest run shows the flake.
+
+What it deliberately does **not** quarantine:
+
+- **Consistent failures.** A test that fails 3 or more runs in a row (`PASS → PASS → FAIL → FAIL → FAIL`) is marked **Likely regression** and keeps failing the quality gate. A broken feature is not a flake, and quarantining it would hide the bug.
+- **Protected tests.** Tests tagged `@p0`, `@critical` or `@smoke` (configurable per project) are never auto-quarantined. A person can still quarantine one on purpose, and it then carries a warning badge.
+
+Release is just as strict. With auto-release turned on, an automatically quarantined test leaves quarantine only after a run of **consecutive passes** (3 by default, configurable from 1 to 20), and any failure resets the count. Every quarantine records a reason code (`auto_flaky_oscillation`, `auto_flaky_retry` or `manual`), who set it, and a TTL, and every change is written to the test case's history. Full rules: [Stability & Safe Auto-Quarantine](../core-features/stability-and-quarantine.md).
 
 ### Manual quarantine
 
@@ -121,6 +128,7 @@ Make one person per area accountable for its D/F count. Flakiness without an own
 ## Related
 
 - [Flakiness Detective & A–F Stability Scoring →](../ai-capabilities/flakiness-detective.md)
+- [Stability & Safe Auto-Quarantine →](../core-features/stability-and-quarantine.md)
 - [Auto-Quarantine & Quality Gate →](../core-features/executions.md)
 - [MCP Server →](../developer-tools/mcp-server.md)
 - [Architecting Scalable Playwright Suites →](./scalable-playwright-architecture.md)

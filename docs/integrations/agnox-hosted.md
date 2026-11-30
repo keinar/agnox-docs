@@ -12,7 +12,7 @@ Agnox runs tests in one of two execution models:
 - **External CI**: your tests run in your own pipeline (GitHub Actions, GitLab CI, Jenkins and others) or on a laptop, and [`@agnox/playwright-reporter`](./playwright-reporter) streams the results to Agnox.
 - **Agnox Hosted**: Agnox runs your tests for you, on its own workers.
 
-This page explains Agnox Hosted and helps you choose between the two.
+This page explains Agnox Hosted and helps you choose between the two. Your organization's [execution mode](../core-features/execution-modes) decides which of them is turned on.
 
 ---
 
@@ -54,6 +54,7 @@ You can start a hosted run from:
 
 Both models record runs in the same dashboard and history, link results to test cases by the same stable test key, and feed the same stability tracking, quarantine and [MCP server](../developer-tools/mcp-server). The differences:
 
+- Both keep the runtime context captured at failure (network, console and page errors, and the page snapshot) when the tests import `test` and `expect` from `@agnox/playwright-reporter`, and redact secrets from it before it is stored.
 - Both have an **Artifacts** tab. Hosted runs also get an Allure report that Agnox generates. External CI runs upload artifacts with reporter 2.3.0 or later.
 - External CI reporting is available for Playwright today. Agnox Hosted runs any framework your image's `entrypoint.sh` can start.
 - Smart PR Routing starts hosted runs, and its test manifest is built from hosted runs.
@@ -79,7 +80,7 @@ Plan limits for both quotas and for concurrency are listed in [Plans & Quotas](.
 
 ### Use both together
 
-The two models work side by side in the same project. Each run is labeled with its source, and you can filter by it on the dashboard. A common setup:
+With the **Both (Hybrid)** [execution mode](../core-features/execution-modes), the two models work side by side in the same project. Each run is labeled with its source, and you can filter by it on the dashboard. A common setup:
 
 - **Pull request checks** run in your existing CI with the Playwright reporter, so results sit next to the build.
 - **Nightly regression and smoke suites** run on Agnox Hosted from a CRON schedule, with no pipeline to maintain.

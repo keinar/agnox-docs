@@ -137,37 +137,45 @@ Custom variables can be defined per-project in **Settings → Env Variables**:
 When a test fails:
 
 1. Click the execution row to open the Investigation Hub.
-2. Switch to the **AI Analysis** tab.
+2. Switch to the **AI Analysis** tab and click **Ask AI** on the failed test.
 3. The two-step pipeline generates a diagnosis:
    - **Analyzer** — generates a structured root-cause and suggested fix
    - **Critic** — validates every claim against raw logs, eliminating hallucinations
 4. The final output is clean, developer-facing Markdown.
 
+With a GitHub token connected, the diagnosis also uses the failing test's code and the diff since its last passing commit, and shows a **GitHub context** badge. **Re-analyze** skips the cached diagnosis and runs it again with fresh context. See [Root Cause Analysis →](../ai-capabilities/root-cause-analysis).
+
 **AI Model Artifact Persistence:** The specific `aiModel` used for the analysis is recorded as an immutable artifact alongside the execution, ensuring you always know which model generated the diagnosis, even if the organization's default model changes later.
 
-AI analysis can be disabled per-organization in **Settings → Organization**.
+AI analysis can be disabled per-organization in **Settings → Features**.
 
 ---
 
 ## Auto-Quarantine & Quality Gate Bypass
 
-**Auto-Quarantine** prevents flaky tests from blocking your CI/CD pipelines.
+**Safe Auto-Quarantine** keeps genuinely flaky tests from blocking your CI/CD pipelines, and never hides a regression. Full rules: [Stability & Safe Auto-Quarantine →](./stability-and-quarantine).
 
 ### How it Works
 1. Every test result is linked to a test case by a **stable test key** (spec file path + test title path), the same for hosted runs and the Playwright reporter. Outcomes are tracked **per project**.
-2. With Auto-Quarantine enabled for the project, a test whose **3 most recent runs all failed** is quarantined automatically.
-3. In the **Test Cases** table, these tests appear with a **QUARANTINED** badge; automated tests are grouped in an **Automated** folder tree that mirrors your spec paths.
-4. In the **Investigation Hub**, quarantined failures are dimmed and struck-through, and are not offered for AI analysis.
+2. With Auto-Quarantine enabled for the project, a test is quarantined automatically only when it is **flaky** in its last 10 runs: it flips between pass and fail at least 3 times (with at least 2 failures), or passes only on retry in at least 2 runs, and the latest run shows the flake.
+3. A test that fails **3 or more runs in a row** is marked **Likely regression**. It is never auto-quarantined and keeps failing the Quality Gate.
+4. Tests with a **protected tag** (`@p0`, `@critical`, `@smoke` by default) are never auto-quarantined.
+5. In the **Test Cases** table, quarantined tests appear with a **QUARANTINED** badge; automated tests are grouped in an **Automated** folder tree that mirrors your spec paths.
+6. In the **Investigation Hub**, quarantined failures are dimmed and struck-through, and are not offered for AI analysis.
 
 ### Manual Quarantine
 - Click **Quarantine** next to a failed (or retried) test in the Investigation Hub's **Tests** tab, or toggle it on the test case, to ignore its failures in future runs. Click **Un-quarantine** to lift it.
-- Manual quarantines are never lifted automatically. After a manual release, only failures that happen afterwards count toward auto-quarantine.
+- Protected tests can be quarantined manually; they show a **Protected** warning badge.
+- Manual quarantines are never lifted automatically. After a manual release, only runs that happen afterwards count toward auto-quarantine.
+
+### Auto-Release
+With **Auto-release stabilized tests** turned on in **Settings → Run Settings**, an automatically quarantined test is released after a configurable number of **consecutive passes** (default **3**, range 1–20). Any failure resets the count.
 
 ### Quality Gate Bypass
 For runs reported by `@agnox/playwright-reporter`, the run's final status (returned by `POST /api/ingest/teardown`) applies a smart quality gate:
 - A **FAILED** run is reported as **PASSED** only when **every** failed, timed-out or skipped result belongs to a quarantined test **and** the server is certain it received every result (no lost event batch, result counts match the reporter's totals).
 - A run that failed outside of tests (setup/teardown, no failed test) is never turned green.
-- A test that was quarantined automatically leaves quarantine as soon as its latest run passes.
+- Likely regressions are never auto-quarantined, so they keep failing the gate.
 
 > **Note:** Auto-Quarantine must be enabled in **Settings → Run Settings** for each project. Manual quarantine works regardless of that setting.
 
@@ -175,6 +183,9 @@ For runs reported by `@agnox/playwright-reporter`, the run's final status (retur
 
 ## Related
 
+- [Execution Modes →](./execution-modes)
+- [Stability & Safe Auto-Quarantine →](./stability-and-quarantine)
+- [Root Cause Analysis →](../ai-capabilities/root-cause-analysis)
 - [Test Cases →](./test-cases)
 - [Test Cycles →](./test-cycles)
 - [Scheduling →](./scheduling)

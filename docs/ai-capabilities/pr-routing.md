@@ -163,7 +163,7 @@ Append `?groupName=<My-Group>` to the webhook URL to link the Smart PR execution
 https://api.agnox.dev/api/webhooks/ci/pr?token=<orgId>&groupName=PR-Checks
 ```
 
-Linking Smart PR executions to an Execution Group is **highly recommended**, as it enables the Smart PR runs to participate natively in the **Flakiness Detective** and **Auto-Quarantine** mechanisms. For example, if a test was quarantined in previous runs under the specified group, the Smart PR will gracefully bypass the failure and keep the PR green.
+Linking Smart PR executions to an Execution Group is **highly recommended**, as it enables the Smart PR runs to participate natively in the **Flakiness Detective** and **Auto-Quarantine** mechanisms. For example, if a test was quarantined in previous runs, the Smart PR run ignores its failure and keeps the PR green. A test that starts failing consistently is treated as a likely regression and is never auto-quarantined, so it still fails the PR.
 
 If omitted, the group name defaults to `'Smart-PR-Run'`.
 

@@ -8,6 +8,8 @@ sidebar_position: 3
 
 Analyze a test group's execution history to detect flaky tests and receive actionable recommendations — powered by AI.
 
+> The Stability page also has a zero-token **pass-rate timeline** with GitHub commit markers, and an on-demand **Analyze** action for a single flaky test. See [Stability & Safe Auto-Quarantine →](../core-features/stability-and-quarantine).
+
 > **Requires:** `flakinessDetective` feature flag enabled in **Settings → Features**.
 
 ---
@@ -52,7 +54,7 @@ Agnox tracks persistent individual test health metrics across all executions. Th
 Every test case is assigned a letter grade based on its historical pass rate and retry usage:
 - **🟢 A (>=95%) / B (>=80%)** — Highly reliable.
 - **🟡 C (>=65%)** — Noticeable flakiness; requires investigation.
-- **🔴 D (>=50%) / F (<50%)** — Unstable; primary candidates for Auto-Quarantine.
+- **🔴 D (>=50%) / F (<50%)** — Unstable; investigate first. A low grade alone never quarantines a test: Safe Auto-Quarantine acts only on flaky pass/fail patterns, and treats consistent failures as likely regressions.
 - **⬜ UNGRADED** — Insufficient historical data.
 
 ### 🐌 Performance Degradation
@@ -65,6 +67,7 @@ To optimize LLM usage and accuracy, Agnox generates an `errorHash` (fingerprint)
 
 ## Related
 
+- [Stability & Safe Auto-Quarantine →](../core-features/stability-and-quarantine)
 - [AI Configuration & BYOK →](./configuration)
 - [Running Executions →](../core-features/executions)
 - [Scheduling →](../core-features/scheduling)

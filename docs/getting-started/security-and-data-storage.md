@@ -40,6 +40,10 @@ Every run is stored as an **execution record** in Agnox's MongoDB database. The 
 
 **Secrets in output.** On hosted runs, the values of your project's secret environment variables are redacted from the console output before it is stored or streamed. The run configuration is stored with environment variable values masked.
 
+**Runtime context.** The failure context captured at the moment of failure is kept for both External CI and Agnox Hosted runs, when your tests use the reporter's capture fixture. It includes network errors, console errors, page errors and the page snapshot. Before storage, secrets are redacted from errors, console messages, request and page URLs, and the snapshot:
+- **External CI:** the reporter redacts before sending, and the Ingest API applies the same rules again on the server.
+- **Agnox Hosted:** the worker removes your project's secret values and applies the same pattern rules (Bearer tokens, JWTs, auth headers, cookies, secret URL parameters).
+
 ---
 
 ## Reports and Artifacts
@@ -116,6 +120,7 @@ Hosted test containers run with all Linux capabilities dropped, `no-new-privileg
 - **Your key only (BYOK).** Every AI request runs on your organization's own Gemini, OpenAI or Anthropic key. There is no platform-provided fallback key: until an admin saves a key, AI features are off. See [AI Configuration & BYOK](../ai-capabilities/configuration).
 - **Encrypted at rest.** Provider keys are encrypted with **AES-256-GCM**. They are never shown again, logged or returned by the API, and are decrypted only for the AI call made on your behalf.
 - **Redaction.** Before any prompt is sent, Agnox removes recognizable secrets (private keys, tokens, passwords) and the exact values of your project's secret environment variables. If the secret lookup fails, the AI call is refused rather than sent unredacted.
+- **GitHub code context.** When a GitHub token is connected, Root Cause Analysis and flaky test analysis read a capped snippet of the test file and recent diffs at analysis time. GitHub responses are cached in Redis for at most 24 hours, under keys scoped to your organization. The token is never logged, cached or sent to the model. See [Root Cause Analysis](../ai-capabilities/root-cause-analysis#github-code-context).
 - **No training by Agnox.** Agnox doesn't train models on your data. AI requests go to your provider under your own account, so your provider's data-use terms for that account apply.
 
 ---

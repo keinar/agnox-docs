@@ -22,7 +22,7 @@ The AI Quality Orchestrator is a suite of opt-in AI features powered by **your o
 
 | Capability | What it does | Docs |
 |------------|-------------|------|
-| **Root Cause Analysis** | Explains why a run failed, clusters related failures and suggests locator fixes | [Executions →](../core-features/executions) |
+| **Root Cause Analysis** | Explains why a run failed, clusters related failures and suggests locator fixes, with optional GitHub code context | [Root Cause Analysis →](./root-cause-analysis) |
 | **Auto-Bug Generation** | Drafts a ready-to-file bug report (Jira or Linear) from a failed run | [Auto-Bug →](./auto-bug) |
 | **Flakiness Detective** | Scores test stability and diagnoses flaky tests | [Flakiness Detective →](./flakiness-detective) |
 | **Smart PR Routing** | Runs only the tests affected by a PR | [Smart PR Routing →](./pr-routing) |

@@ -191,7 +191,7 @@ const FeatureList: FeatureItem[] = [
     icon: '🛡️',
     title: 'Auto-Quarantine',
     description:
-      'Continuously failing tests are automatically quarantined so they can never block a developer\'s PR again. Quality gates stay green while the team investigates.',
+      'Genuinely flaky tests are automatically quarantined so they stop blocking pull requests, while consistent failures stay visible as likely regressions and keep failing the Quality Gate.',
   },
   {
     icon: '⚡',
@@ -374,7 +374,7 @@ function FeatureShowcase(): ReactNode {
               <ul className={styles.showcaseList}>
                 <li><strong>Stability scoring</strong> — quantified flakiness per group</li>
                 <li><strong>AI root-cause analysis</strong> — actionable findings, not raw logs</li>
-                <li><strong>Auto-Quarantine</strong> — isolate repeating failures automatically</li>
+                <li><strong>Safe Auto-Quarantine</strong> — isolate flaky tests, never hide regressions</li>
               </ul>
               <Link
                 className={clsx('button', styles.buttonPrimary)}

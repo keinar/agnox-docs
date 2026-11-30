@@ -33,6 +33,8 @@ How you integrate directly determines the quality of AI Root Cause Analysis (RCA
 | **Network error detection** | Every `4xx`/`5xx` response is captured with URL, method, and status code. | Only if the test framework happened to print it to stdout. |
 | **DOM state at failure** | ARIA accessibility tree snapshot (capped at 8 KB). | Not available. |
 
+Runtime context isn't limited to External CI. On **Agnox Hosted** runs, Agnox keeps the same context (network, console and page errors, and the page snapshot) when the tests in your image import `test` and `expect` from the reporter. Either way, secrets are redacted from it before it is stored. See [Enabling Runtime Context](./playwright-reporter#enabling-runtime-context-recommended).
+
 :::tip Use an Adapter
 If you are starting a new integration, always install the Adapter for your framework first. The improvement in RCA accuracy is immediate and requires no changes to your test code.
 :::

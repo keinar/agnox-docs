@@ -155,5 +155,6 @@ Automatic retry for 3 days → "Past Due" status → 7-day grace period → auto
 
 ## Related
 
+- [Execution Modes →](./execution-modes)
 - [Account Setup →](../getting-started/installation)
 - [AI Configuration →](../ai-capabilities/configuration)

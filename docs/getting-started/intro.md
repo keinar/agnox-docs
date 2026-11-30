@@ -28,7 +28,7 @@ Agnox supports two integration modes — choose the one that fits your workflow:
 
 For teams using the External CI path, Agnox provides **official Adapters** for each major testing framework. Installing an Adapter is a single configuration-level change — **no individual test files are modified**.
 
-Adapters automatically capture **Runtime Context at the exact moment of failure**: the current page URL, console errors, failed network requests, and a DOM snapshot. This structured data feeds directly into the AI Root Cause Analysis engine, delivering significantly more accurate diagnostics than log parsing alone.
+Adapters automatically capture **Runtime Context at the exact moment of failure**: the current page URL, console errors, failed network requests, and a DOM snapshot. This structured data feeds directly into the AI Root Cause Analysis engine, delivering significantly more accurate diagnostics than log parsing alone. Agnox Hosted runs keep the same context when the tests in your image use the Playwright Adapter's `test` and `expect`, and secrets are redacted from it before storage on both paths.
 
 See the [Integrations Overview →](../integrations/overview) for a full comparison of AI RCA quality with and without an Adapter, and for the list of available packages.
 
@@ -52,7 +52,7 @@ Opt-in AI features that work across your quality data, running on **your organiz
 - **Failure correlation & locator healing** — classify recurring failure signatures across runs and get verified replacement locators for broken selectors
 
 ### Test Stability & Quarantine
-Every result is linked to its test case by a stable test key, so Agnox grades stability across runs, auto-quarantines tests that keep failing (per project, opt-in) and lets you quarantine or release a test by hand. Reporter runs whose only failures are quarantined pass the quality gate.
+Every result is linked to its test case by a stable test key, so Agnox grades stability across runs, auto-quarantines genuinely flaky tests (per project, opt-in) while consistent failures stay visible as likely regressions, and lets you quarantine or release a test by hand. Reporter runs whose only failures are quarantined pass the quality gate.
 
 ### Enterprise Connectors
 Create Jira, Linear, or Monday.com issues directly from failed tests. Receive real-time Slack and MS Teams notifications. Trigger runs from GitHub Actions, GitLab CI, Azure DevOps, Bitbucket, or any CI system. Send execution payloads to any endpoint via the generic outbound webhook.

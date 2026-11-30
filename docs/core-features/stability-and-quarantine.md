@@ -1,0 +1,147 @@
+---
+id: stability-and-quarantine
+title: Stability & Safe Auto-Quarantine
+sidebar_position: 1.2
+description: The Stability page's pass-rate timeline and commit markers, on-demand flaky test analysis, the optional App Repository, and how Safe Auto-Quarantine isolates flaky tests without ever hiding a regression.
+---
+
+# Stability & Safe Auto-Quarantine
+
+The **Stability** page shows how healthy your suite is over time: which tests are flaky, which are quarantined, and which have started failing outright. Open it from **Stability** in the sidebar (shown when the `flakinessDetective` feature is enabled).
+
+Every result is linked to its test case by a **stable test key** (spec file path + test title path). Hosted runs and the Playwright reporter use the same key, and health is tracked **per project**. Local runs (`source: "local"`) never count toward stability, flakiness or quarantine.
+
+---
+
+## Stability Timeline (0 AI tokens)
+
+The timeline card at the top of the page charts the project's **daily pass rate** over the last **7, 14 or 30 days** (UTC days, finished runs only, local runs excluded).
+
+- **Commit markers.** When GitHub is connected, the commits that landed each day appear as markers under that day. Hover over a day to see its pass rate, run count and commits. The card also lists the latest commits, with links to GitHub.
+- **Zero LLM tokens.** The timeline is built from your run history and GitHub's commit list. It makes no AI calls and doesn't need an AI key.
+- **Always loads.** If GitHub is unavailable, the chart still loads without markers. A window with no runs shows an empty state instead of a chart.
+
+Commit markers come from the [App Repository](#app-repository) when one is set; otherwise from the test repository (see below).
+
+---
+
+## Test Health Lists
+
+### Quarantined Tests
+
+Each quarantined test shows:
+- **How it was quarantined:** *Auto-quarantined* or *Quarantined manually*, and since when.
+- **Reason:** *Flaky: pass/fail oscillation*, *Flaky: passes only on retry* or *Manual*. Hover to see the engine's evidence, or the note a person wrote.
+- **Release progress:** for automatic quarantines, for example **1/3 passes to release**, which becomes **Ready to Restore (3/3 passed)**.
+- **Protected tag warning:** when a person quarantined a test that carries a [protected tag](#protected-tags).
+- **Owner** and **TTL** (*Nd left*, or *Expired · Nd overdue*), plus actions to extend the TTL or restore the test.
+
+### Flaky & Failing Tests
+
+This list holds tests graded **C, D or F**, plus every test marked **Likely regression** (it has failed several runs in a row), even while its overall grade is still good. Likely regressions are listed first.
+
+#### On-demand flaky test analysis
+
+Click **Analyze** on a row to have AI explain why that test is unstable. Agnox combines:
+
+- the test's recent pass/fail history, including runs that passed only after a retry and the distinct errors it hit;
+- with GitHub connected, the test's code and the **last 3 commits that changed its file**, each with that file's patch, capped at **6,000 characters** (about 1,500 tokens).
+
+The result lists concrete causes, the evidence for each, and suggested fixes. When code was used, a **GitHub context** badge names the file and commits. The analysis runs only when you click; nothing runs on page load. Results aren't saved, and **Re-analyze** runs it again.
+
+> **Requires:** the `flakinessDetective` feature, your organization's AI key ([BYOK](../ai-capabilities/configuration)), and the Admin, Developer, Manual Tester or Product Manager role.
+
+---
+
+## App Repository
+
+**Settings → Run Settings → GitHub → App Repository** is optional. Set it when your application's code lives in a different repository from your test suite.
+
+- Enter `owner/repo` or paste the repository's GitHub URL. Agnox stores it as `owner/repo`. Leave it empty to clear it.
+- **Commit markers** on the timeline read from the App Repository when it's set. Otherwise they fall back to the **test repository**: the repository of the project's most recent GitHub CI run (local and GitLab-routed runs are ignored).
+- **Test code** (snippets for RCA and flaky analysis, and file history) always comes from the test repository.
+- It works in every [execution mode](./execution-modes), External CI included. Private repositories work when the connected GitHub token has `contents: read` access to them.
+
+---
+
+## Safe Auto-Quarantine
+
+Quarantine keeps a test running and reporting, but its failures stop failing the run. **Safe Auto-Quarantine** applies this automatically, only to tests that are genuinely flaky. **It never hides a regression.**
+
+Turn it on per project with **Settings → Run Settings → Auto-Quarantine Flaky Tests**. Manual quarantine works whether it's on or off.
+
+### Flakiness-only trigger
+
+After each run, Agnox looks at the test's **last 10 runs** (retries collapsed into one result per run). A test is quarantined automatically only when **the latest run shows the flake** (it failed, or passed only after a retry) **and** one of these holds:
+
+| Signal | Rule | Reason code |
+|--------|------|-------------|
+| **Oscillation** | At least **3** flips between pass and fail, with at least **2** failures | `auto_flaky_oscillation` |
+| **Passes on retry** | At least **2** runs passed only after a retry | `auto_flaky_retry` |
+
+Example: `PASS → FAIL → PASS → FAIL` is quarantined.
+
+If the failures all happened on a single feature branch while the main branch (or scheduled runs) stayed green, the test is treated as a probable pull request regression and is not quarantined.
+
+### Regression protection
+
+A **consistent failure streak** means **3 or more** most recent runs failed with no pass between them, for example `PASS → PASS → FAIL → FAIL → FAIL` or `FAIL → FAIL → FAIL`. Such a test:
+
+- is marked **Likely regression** in the **Flaky & Failing** list;
+- is **never auto-quarantined**, even if it was flaky before;
+- **keeps failing the Quality Gate** until it is fixed, or until someone quarantines it on purpose.
+
+### Protected tags
+
+Tests with a protected tag are **never auto-quarantined**, however flaky they are. The defaults are `@p0`, `@critical` and `@smoke`. Change them per project in **Settings → Run Settings → Protected tags** (comma-separated); an empty field protects nothing.
+
+A tag matches when it appears in the test case's **tags**, or as an `@token` in the **test title** (for example `checkout completes @p0`). Matching ignores case and works with or without the leading `@`.
+
+People can still quarantine a protected test manually. The test then shows a **Protected** warning badge.
+
+### Safer auto-release
+
+With **Auto-release stabilized tests** turned on (**Settings → Run Settings**, off by default), an automatically quarantined test is released after a number of **consecutive passes**:
+
+- Set the number in **Consecutive passes to release**: default **3**, range **1–20**.
+- **Any failure resets the count.**
+- **Manual quarantines are never released automatically.** A person decides when the fix is in.
+
+With auto-release off, the count is still tracked, and the test shows **Ready to Restore** once it reaches the threshold so you can restore it in one click.
+
+### Audit trail and metadata
+
+Every quarantine records:
+
+| Field | Meaning |
+|-------|---------|
+| Reason code | `auto_flaky_oscillation`, `auto_flaky_retry` or `manual` |
+| Quarantined by | The user, or `auto-quarantine` for the engine |
+| Reason note | Free text. A person's note, or the engine's evidence (for example *"flipped between pass and fail 3 times in the last 4 runs"*) |
+| Owner, ticket | Who follows up (`auto-quarantine` for the engine), and an optional ticket link. Both can be changed through the quarantine governance API. |
+| TTL | Expiry date: 7 days by default (a project can default to 14 or 30 through the project settings API). Extend it to 7, 14 or 30 days from the row's actions. An expired quarantine is flagged *Expired* for follow-up, but it isn't lifted automatically. |
+
+Every quarantine and release, whether automatic or manual, is written to the test case's **history**.
+
+After a **manual release**, only runs that happen afterwards count toward auto-quarantine.
+
+---
+
+## Quality Gate
+
+- **Agnox Hosted runs:** failures of quarantined tests don't fail the run.
+- **External CI runs** reported by `@agnox/playwright-reporter`: the final status returned by `POST /api/ingest/teardown` turns a **FAILED** run **PASSED** only when:
+  - **every** failed, timed-out or skipped result belongs to a quarantined test, **and**
+  - the server is certain it received every result (no lost event batch, and result counts match the reporter's totals).
+- A run that failed outside of tests (setup or teardown, with no failed test) is never turned green.
+
+Because likely regressions are never auto-quarantined, a test that starts failing consistently always fails the gate.
+
+---
+
+## Related
+
+- [Root Cause Analysis →](../ai-capabilities/root-cause-analysis)
+- [Flakiness Detective →](../ai-capabilities/flakiness-detective)
+- [Flakiness Governance at Scale (Playbook) →](../playbooks/flakiness-governance-at-scale)
+- [Running & Managing Executions →](./executions)

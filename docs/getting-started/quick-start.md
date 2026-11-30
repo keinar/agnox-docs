@@ -35,6 +35,8 @@ Agnox supports two distinct ways to run and observe your tests:
 
 > **Not sure which to choose?** Start with the **Passive Reporter** (Option C below) if you already run Playwright in a CI pipeline — it requires zero infrastructure changes. For a full comparison, and for running both models together, see [Agnox Hosted →](../integrations/agnox-hosted).
 >
+> When you create an organization, the first admin picks **External CI**, **Agnox Hosted** or **Both (Hybrid)**, and the dashboard shows only what that choice needs. See [Execution Modes →](../core-features/execution-modes).
+>
 > Each mode has its own monthly quota on your plan: **Agnox Hosted Runs** and **External CI Runs**. See [Plans & Quotas →](../core-features/organization#billing--plans).
 >
 > **Where is my data stored?** See [Security & Data Storage →](./security-and-data-storage) for what each mode sends to Agnox, where results and artifacts are kept, and for how long.
