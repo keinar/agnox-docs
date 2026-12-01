@@ -44,9 +44,9 @@ List endpoints take `limit` (1–100, default 25; larger values are clamped to 1
 
 | Status | `code` | Meaning |
 |---|---|---|
-| 400 | `INVALID_REQUEST` (or `UNKNOWN_FORMAT`, `INVALID_FILE`, `LIMIT_EXCEEDED`, `NOTHING_TO_IMPORT`) | The request is not valid |
+| 400 | `INVALID_REQUEST` (or `UNKNOWN_FORMAT`, `INVALID_FILE`, `LIMIT_EXCEEDED`, `NOTHING_TO_IMPORT`, `INVALID_REPORT`, `EMPTY_REPORT`, `AMBIGUOUS_FORMAT`) | The request is not valid |
 | 401 | | Missing, invalid or revoked key |
-| 403 | `FORBIDDEN`, `FEATURE_DISABLED` | The key's role may not do this, or the feature is off for the organization |
+| 403 | `FORBIDDEN`, `FEATURE_DISABLED`, `EXTERNAL_CI_DISABLED` | The key's role may not do this, the feature is off for the organization, or a quota is reached |
 | 404 | `NOT_FOUND`, `NOTHING_TO_EXPORT` | Not found in your organization (another organization's ids are always 404) |
 | 409 | `CONFLICT` | The cycle cannot take the run |
 | 429 | | Rate limited |
@@ -59,6 +59,7 @@ Limits are counted per organization, so every key in an organization shares one 
 |---|---|
 | All `/api/v1` endpoints | 100 requests per minute per organization |
 | `POST /api/v1/executions` (trigger a run) | Also 10 per minute per organization |
+| `POST /api/v1/reports` (upload a report) | Also 100 per minute per organization, so each shard of a sharded CI run can upload its own report |
 | Failed authentication (missing or invalid key) | 30 per minute per client IP address |
 
 Responses within the limit carry these headers:
@@ -85,6 +86,7 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/executions` | Runs, newest first. Filters: `projectId`, `status` (comma-separated) |
 | POST | `/api/v1/executions` | Trigger a run. Same body as `POST /api/ci/trigger`. `201 { taskId, cycleId? }` |
 | GET | `/api/v1/executions/{taskId}` | One run with its counts |
+| POST | `/api/v1/reports` | Upload JUnit XML or Allure results as a finished run. `201 { taskId, status, format, summary, … }`. Developer or Admin key |
 | GET | `/api/v1/executions/{taskId}/failures` | Failed tests with error, signature, file, test key, linked test case and page context |
 | GET | `/api/v1/test-cases` | Test cases of a project. `projectId` (required), `folderPath`, `tags`, `quarantined` |
 | GET | `/api/v1/test-cases/{id}` | One test case with steps. `id` is an id or a tcId such as `AG-TC-12` |
@@ -100,6 +102,23 @@ Over the limit, the API answers `429` with a body such as:
 | POST | `/api/v1/executions/{taskId}/analysis` | Root cause analysis of one failed test: diagnosis, classification with evidence, `contextUsed`. Body: `testId` or `testTitle`, `forceRefresh`. Needs Root Cause Analysis and your organization's AI key; Developer or Admin key |
 | GET | `/api/v1/quality/stability-timeline` | Daily pass rate with the GitHub commits of the same window. `projectId` (required), `days` (`7`, `14` or `30`, default 14) |
 | GET | `/api/v1/quality/area-history` | Quality history of a spec file, folder or keyword. `projectId` and `pathOrPattern` (required), `days` (1–30, default 30) |
+
+### Upload a report
+
+`POST /api/v1/reports` records a finished External CI (or local) run from the JUnit XML files or Allure results of any framework. It is what [`agnox report upload`](../developer-tools/cli.md#agnox-report-upload) calls.
+
+| Field | Description |
+|---|---|
+| `projectId` | **Required.** Project id |
+| `files` | **Required.** `[{ "name": "TEST-login.xml", "content": "<testsuite …>" }]`, 1–2,000 files of text, at most 20 MB each; body limit 50 MB |
+| `format` | `junit`, `allure` or `auto` (default). `auto` refuses a mix of both formats (`AMBIGUOUS_FORMAT`) and unrecognised files (`UNKNOWN_FORMAT`) |
+| `tool` | Tool that produced the report, e.g. `maestro`, `pytest` |
+| `source` | `external-ci` (default) or `local` |
+| `environment` | `development`, `staging` or `production` (default) |
+| `ciProvider`, `repository`, `branch`, `commitSha`, `prNumber`, `runUrl` | Git and CI details, as on the Ingest API |
+| `createCycle`, `cycleId`, `runName` | Opt in to a Test Cycle, as on the Ingest API |
+
+The response carries the run's `taskId` and `status`, a `summary` (`total`, `passed`, `failed`, `skipped`, `flaky`, `attempts`, `durationMs`), `quarantineBypassed` and any `warnings`. A report that cannot be read is answered with a `400` whose `error` names the file (and the line, for XML), and nothing is recorded. A report whose results would take more than 14 MB once stored (thousands of long failures) is refused with `LIMIT_EXCEEDED`: split it into several uploads. Refused with `EXTERNAL_CI_DISABLED` while External CI is off, and counted against the monthly external run quota. See [JUnit XML & Allure Report Ingestion](../integrations/report-ingestion.md) for how each report field is mapped.
 
 ### Tests that need attention
 

@@ -48,6 +48,8 @@ If you are starting a new integration, always install the Adapter for your frame
 | **Pytest + Selenium** | `agnox-pytest` | Python | Coming in Phase 8.3 |
 | **WebdriverIO** | `@agnox/wdio-service` | TypeScript / JS | Roadmap |
 
+Using another framework, or waiting for its adapter? Any tool that writes **JUnit XML** or **Allure results** (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG, Cypress…) can send its results today with `agnox report upload`. See [JUnit XML & Allure Report Ingestion](./report-ingestion).
+
 ---
 
 ## Available Integrations

@@ -6,7 +6,7 @@ sidebar_position: 2
 
 # Agnox CLI
 
-`agnox` brings Agnox to your terminal and CI pipelines. Use it to list runs, print the failures of a run, trigger a run and wait for its result, and export manual test cases as Playwright spec skeletons.
+`agnox` brings Agnox to your terminal and CI pipelines. Use it to list runs, print the failures of a run, trigger a run and wait for its result, upload JUnit XML or Allure results from any test framework, and export manual test cases as Playwright spec skeletons.
 
 It ships in the same npm package as the [MCP server](./mcp-server.md), talks only to the [Public API v1](../api-reference/public-api-v1.md), and needs **Node.js 20 or later**.
 
@@ -85,6 +85,7 @@ Results go to stdout and diagnostics to stderr, so you can pipe `--json` output 
 | `agnox runs list` | Table of recent runs |
 | `agnox runs failures <taskId>` | Failed tests of one run |
 | `agnox trigger` | Start a hosted run, and optionally wait for it to finish |
+| `agnox report upload` | Upload JUnit XML or Allure results as a run |
 | `agnox export-specs` | Write Playwright skeletons for manual test cases |
 | `agnox setup` | Log in, pick a project, and configure Claude Code, VS Code, Copilot CLI and Cursor for this repository |
 | `agnox doctor` | Check the key, project, MCP config files and a live MCP handshake |
@@ -191,6 +192,26 @@ agnox trigger --image ghcr.io/acme/e2e:latest \
 # Run run-k3j2 PASSED — 120 passed, 0 failed in 4m 10s
 ```
 
+### `agnox report upload`
+
+```bash
+agnox report upload <file|dir|archive.zip>... [--format junit|allure|auto] [--project <id>]
+                    [--branch <name>] [--commit-sha <sha>] [--repository <owner/repo>] [--pr <n>]
+                    [--run-url <url>] [--ci github|gitlab|azure|bitbucket|jenkins] [--no-ci-detect]
+                    [--tool <name>] [--env <environment>] [--local] [--run-name <name>]
+                    [--create-cycle | --cycle <id>] [--fail-on-failure] [--json]
+```
+
+Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them.
+
+```bash
+agnox report upload target/surefire-reports --tool junit5 --branch main --commit-sha "$GIT_COMMIT"
+# Uploading 12 report files (84 KB)…
+# Run report-1764496800000-1a2b3c4d FAILED — JUnit XML: 148 tests, 145 passed, 2 failed, 1 skipped, 3 flaky in 4m 12s
+```
+
+From an `allure-results` directory only `*-result.json` and `*-container.json` are sent, never attachments. Every option, the supported report fields and CI examples are on [JUnit XML & Allure Report Ingestion](../integrations/report-ingestion.md).
+
 ### `agnox export-specs`
 
 ```bash
@@ -237,9 +258,9 @@ Runs the [MCP server](./mcp-server.md) on stdio. It takes no arguments and is co
 
 | Code | Meaning |
 |---|---|
-| `0` | Success. With `trigger --wait`, the run finished as `PASSED`. |
-| `1` | API error, usage error, missing configuration, or a `trigger --wait` timeout |
-| `2` | `trigger --wait` only: the run finished but didn't pass (`FAILED`, `ERROR` or `UNSTABLE`) |
+| `0` | Success. With `trigger --wait`, the run finished as `PASSED`. A `report upload` was recorded (whatever its result, unless `--fail-on-failure`). |
+| `1` | API error, usage error, missing configuration, an invalid report, or a `trigger --wait` timeout |
+| `2` | `trigger --wait`: the run finished but didn't pass (`FAILED`, `ERROR` or `UNSTABLE`). `report upload --fail-on-failure`: the uploaded run failed. |
 
 Code `2` lets a pipeline tell "the tests failed" apart from "the pipeline couldn't reach Agnox".
 
@@ -267,6 +288,17 @@ e2e:
   variables:
     AGNOX_PROJECT_ID: "665f…"
   # AGNOX_API_KEY comes from a masked CI/CD variable
+```
+
+### Upload JUnit XML or Allure results
+
+```yaml
+- name: Upload test results to Agnox
+  if: always()
+  run: npx -y @agnox/mcp-server@latest report upload build/test-results --tool pytest
+  env:
+    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
 ```
 
 ### Treat a failed run differently from an outage
