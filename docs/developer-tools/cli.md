@@ -89,6 +89,7 @@ Results go to stdout and diagnostics to stderr, so you can pipe `--json` output 
 | `agnox setup` | Log in, pick a project, and configure Claude Code, VS Code, Copilot CLI and Cursor for this repository |
 | `agnox doctor` | Check the key, project, MCP config files and a live MCP handshake |
 | `agnox login` | Check an API key and save it in `~/.agnox/config.json` |
+| `agnox skill install` | Install the Agnox Quality skill for Claude Code, Cursor or Codex |
 | `agnox mcp` | Run the MCP server on stdio |
 | `agnox --help`, `agnox --version` | Usage and version |
 
@@ -126,7 +127,7 @@ Checks, in order:
 | API key | A key is found (environment, `.env` or `agnox login`) and the API accepts it |
 | Project | `--project`, `AGNOX_PROJECT_ID` or the project in `.mcp.json` is visible to the key |
 | Config files | Each of `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and `~/.copilot/mcp-config.json` that exists parses (JSONC is fine), has a valid `agnox` entry for that client's schema, and no repository file holds an API key |
-| MCP handshake | The server answers `initialize` and lists all 7 tools over stdio |
+| MCP handshake | The server answers `initialize` and lists all 10 tools over stdio |
 
 Each problem prints a one-line fix. Exit code `0` when nothing fails, `1` otherwise.
 
@@ -208,6 +209,23 @@ Exports the project's **manual** test cases as Playwright spec skeletons, one fi
 Safety rules: only flat, lower-case `*.spec.ts` names are written (at most 500 files, 5 MB each), nothing is written outside `--out`, and symbolic links are never written through.
 
 See [Migrate & export test cases](../core-features/migrate-test-cases.md#export-manual-cases-as-playwright-skeletons) for what a generated file looks like.
+
+### `agnox skill`
+
+Installs the [Agnox Quality skill](./mcp-server.md#agnox-quality-skill): the failure investigation workflow and guardrails for your coding agent.
+
+```bash
+agnox skill install                         # .claude/skills/agnox-quality/SKILL.md (Claude Code)
+agnox skill install --target cursor,codex   # .cursor/rules/agnox-quality.mdc and a block in AGENTS.md
+agnox skill print --target cursor           # print instead of writing
+```
+
+| Option | Description |
+|---|---|
+| `--target <list>` | `claude` (default), `cursor`, `codex`, or `all`, comma-separated |
+| `--dir <path>` | Install below this directory instead of the current one |
+
+Running it again replaces the skill in place. In `AGENTS.md`, only the block between `<!-- agnox-skill:start -->` and `<!-- agnox-skill:end -->` changes. Symbolic links are never written through.
 
 ### `agnox mcp`
 

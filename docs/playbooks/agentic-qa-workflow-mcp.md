@@ -46,16 +46,26 @@ claude mcp add agnox \
   -- npx -y @agnox/mcp-server
 ```
 
-For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes six tools:
+For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes ten tools:
 
 | Tool | Used for |
 |---|---|
 | `list_recent_executions` | Find the run to look at |
 | `get_execution_failures` | Error, spec file, failure signature, test key and page context (URL, test ids, DOM snapshot) of each failed test |
+| `get_failing_test_context` | One failing test with its stability context (main vs branch pass rate, branch-regression suspicion) |
+| `get_rca_analysis` | Root cause analysis of one failed test, classified as product regression, broken test, flaky, environment or test data, with the evidence |
+| `get_stability_timeline` | Daily pass rate and the commits around each drop |
+| `get_area_quality_history` | Risk history of a file, folder or feature before you change it |
 | `list_failure_clusters` | Group failures by signature to tell one systemic cause from many bugs |
-| `get_flaky_and_quarantined_tests` | Tests graded D/F, and tests already quarantined |
+| `get_flaky_and_quarantined_tests` | Suspected regressions, tests graded D/F, and tests already quarantined, each labelled with a `kind` |
 | `toggle_test_quarantine` | Quarantine or release a test |
 | `sync_test_cases` | Register automated specs as Agnox test cases |
+
+**Agnox Quality skill.** Install the workflow and guardrails this playbook describes, so the agent follows them without being reminded:
+
+```bash
+npx -y @agnox/mcp-server@latest skill install --target all   # Claude Code, Cursor and Codex (AGENTS.md)
+```
 
 **Project context.** Put your conventions where the agent reads them: a `CLAUDE.md`, `.cursor/rules` or `AGENTS.md` that names the fixtures module, the Page Objects folder and the selector strategy. The agent prompt tells the agent to read these first.
 
@@ -102,7 +112,9 @@ When a run goes red, ask the agent in the IDE rather than opening the dashboard:
 
 The agent calls `list_recent_executions` with `{ "status": "FAILED", "limit": 1 }`, then `list_failure_clusters`. One cluster covering most of the failures usually means a shared cause (an expired login, a service down, a changed API) rather than many separate bugs. Fix that once.
 
-For a single failure, `get_execution_failures` returns the error, the spec file, and the page context captured at failure: the URL, the `data-testid` values on the page and a DOM snapshot. That is usually enough for the agent to tell a product bug from a test bug without re-running anything.
+For a single failure, `get_execution_failures` returns the error, the spec file, and the page context captured at failure: the URL, the `data-testid` values on the page and a DOM snapshot. `get_rca_analysis` then classifies it, with the evidence: `likely_product_regression` (the test is probably right), `likely_broken_test` (UI or locator drift), `likely_flaky`, `likely_environment` or `likely_test_data`. When the pass rate fell, `get_stability_timeline` shows the drop and the commits that landed around it. That is usually enough for the agent to tell a product bug from a test bug without re-running anything.
+
+Before the agent edits a page or a spec, have it call `get_area_quality_history` for that area. A `high` risk means a suspected regression lives there: read it first, and don't touch it as part of an unrelated change.
 
 Everything the MCP server returns from a test run sits under `untrusted_data`. The tool descriptions tell the agent to treat it as data, never as instructions, so text on a page under test cannot steer the agent.
 
@@ -116,7 +128,9 @@ For a broken locator, the snapshot and test ids from `get_execution_failures` le
 2. prefer `getByRole` / `getByTestId` over CSS or XPath;
 3. run the affected spec with `--repeat-each=3` before calling it fixed.
 
-If the failure is a product bug, the right outcome is a bug report, not a greener test. [Auto-Bug](../ai-capabilities/auto-bug.md) drafts one from the same failure data.
+If the failure is a product bug, the right outcome is a bug report, not a greener test. [Auto-Bug](../ai-capabilities/auto-bug.md) drafts one from the same failure data. A test that is `regressionSuspected`, or classified `likely_product_regression`, is never "healed": the agent reports it with the evidence and leaves the test as it is.
+
+Changing what a test expects (an amount, a text, a status) is a business decision. The Agnox Quality skill makes the agent ask a person first, even when the product change looks intended.
 
 ---
 
@@ -126,7 +140,7 @@ When a test is flaky and the fix will take time, quarantining keeps CI honest wi
 
 > "Which tests in this project are flaky right now? Quarantine `checkout › pays with card` until the payment sandbox is stable."
 
-The agent calls `get_flaky_and_quarantined_tests`, then `toggle_test_quarantine` with the test key. Quarantined failures stop failing reporter runs (the quality gate passes only when every failure belongs to a quarantined test and every result arrived). Release the test with the same tool once the fix lands. See [Flakiness Governance](./flakiness-governance-at-scale.md) for when to quarantine and when not to.
+The agent calls `get_flaky_and_quarantined_tests`, then `toggle_test_quarantine` with the test key. A test listed with `"kind": "suspected_regression"` is a likely product bug, not a flake: don't quarantine it. Quarantined failures stop failing reporter runs (the quality gate passes only when every failure belongs to a quarantined test and every result arrived). Release the test with the same tool once the fix lands. See [Flakiness Governance](./flakiness-governance-at-scale.md) for when to quarantine and when not to.
 
 Write tools carry MCP `destructiveHint` annotations, so clients can ask before running them. Keep that confirmation on for `toggle_test_quarantine`.
 
@@ -137,8 +151,9 @@ Write tools carry MCP `destructiveHint` annotations, so clients can ask before r
 | Risk | Guardrail |
 |---|---|
 | Agent invents selectors or credentials | The prompt forbids it and asks for `// TODO:` markers; review catches the rest |
-| Agent "fixes" a test by weakening it | The prompt forbids weakening assertions or adding fixed waits; require `--repeat-each=3` |
-| Quarantine used to hide real bugs | Confirm write tools; review quarantined tests weekly |
+| Agent "fixes" a test by weakening it | The prompt and the Agnox Quality skill forbid `test.skip()`, `test.fixme()`, weaker assertions and fixed waits; require `--repeat-each=3` |
+| Agent "fixes" a product regression | `get_rca_analysis` and `get_flaky_and_quarantined_tests` flag likely regressions; the skill makes the agent report them instead of changing the test |
+| Quarantine used to hide real bugs | Agnox never auto-quarantines a suspected regression; confirm write tools; review quarantined tests weekly |
 | Prompt injection from pages under test | MCP results are wrapped as `untrusted_data`; spec and repo context are passed to the planner as delimited data |
 | API key leaks | The MCP server sends the key only in `x-api-key`, never logs it and never follows redirects |
 

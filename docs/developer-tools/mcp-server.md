@@ -9,9 +9,14 @@ sidebar_position: 1
 `@agnox/mcp-server` connects Agnox to AI coding assistants over the [Model Context Protocol](https://modelcontextprotocol.io). With it, Claude Code, GitHub Copilot (VS Code and Copilot CLI), Cursor, Claude Desktop or Windsurf can:
 
 - read why a run failed, including the page URL, console and network errors, test ids and a DOM snapshot captured at the moment of failure
+- get the root cause analysis of a failed test, classified as a product regression, a broken test, flakiness, environment or test data
+- see which commit came before a pass-rate drop
+- check the risk history of a file or feature before changing it
 - fix a broken locator using that context
-- find flaky tests and quarantine or release them
+- find flaky tests and quarantine or release them, without mistaking a regression for a flake
 - register the tests in your repository as Agnox test cases
+
+The package also ships the [Agnox Quality skill](#agnox-quality-skill): a ready-made workflow and set of guardrails for Claude Code, Cursor and Codex.
 
 The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. The same package also ships the [`agnox` CLI](./cli.md).
 
@@ -54,7 +59,7 @@ The dashboard's **Get started in 60 seconds** card shows the same command with `
 It finishes with a summary like this:
 
 ```text
-Agnox is connected — 7 MCP tools verified.
+Agnox is connected — 10 MCP tools verified.
   Files:     .mcp.json, CLAUDE.md (no API key inside; commit them)
   Try it:    ask your agent "Why did the latest Agnox run fail, and how do I fix it?"
   Teammates: after git pull, run  npx -y @agnox/mcp-server@latest login
@@ -135,7 +140,7 @@ Commit a `.mcp.json` at the repository root. Claude Code reads it, and so do VS 
 }
 ```
 
-Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 7 tools are listed.
+Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 10 tools are listed.
 
 To add the server only for yourself instead of the repository:
 
@@ -269,11 +274,14 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | `get_execution_failures` | Read | The failed tests of one run: name, spec file, error, failure signature, test key, linked test case, and the page context at failure (URL, title, console and network errors, test ids, DOM snapshot). | `taskId` (required) |
 | `get_failing_test_context` | Read | One failing test without the whole run: error, a short stack snippet, the last `test.step()` reached, spec file, report URL, and stability context (grade, main-branch vs current-branch pass rate, and whether it looks like a branch regression or a known flake). Defaults to the latest failed run of the project. | `testId?` or `testTitle?`, `executionId?`, `projectId?` |
 | `list_failure_clusters` | Read | The most frequent failure signatures across recent runs: how many runs and tests each one hit, plus a sample error. Tells one systemic problem apart from many separate bugs. Needs the Root Cause Analysis feature. | `projectId?`, `days?` (1–30, default 14) |
-| `get_flaky_and_quarantined_tests` | Read | Tests that are quarantined, or unstable with a stability score of D or F, with their test key and spec file. | `projectId?` (required if `AGNOX_PROJECT_ID` is not set) |
+| `get_rca_analysis` | Write (AI) | Root cause analysis of one failed test: the diagnosis (`rootCause`, `suggestedFix`), a `classification` (`likely_product_regression`, `likely_broken_test`, `likely_flaky`, `likely_environment`, `likely_test_data` or `unknown`) with its `evidence`, and `contextUsed` (repository, file and commit SHAs; never code or secrets). Cached diagnoses cost no AI tokens (`cached: true`); otherwise, or with `forceRefresh`, it calls your organization's AI model and saves the result. Needs Root Cause Analysis and your organization's AI key. | `taskId` (required), `testId?` or `testTitle?`, `forceRefresh?` |
+| `get_stability_timeline` | Read | Daily pass rate over 7, 14 or 30 days with the GitHub commits of the same window, plus `drops`: days whose pass rate fell 10 points or more, each with the commits around it. No AI tokens. | `projectId?`, `days?` (`7`, `14` or `30`, default 14) |
+| `get_area_quality_history` | Read | Risk history of a spec file, folder or feature keyword: `risk` (high, medium, low), matching test cases, recent failures, flaky and quarantined tests, suspected regressions and their failure clusters. Call it before changing an area. No AI tokens. | `pathOrPattern` (required), `projectId?`, `days?` (1–30, default 30) |
+| `get_flaky_and_quarantined_tests` | Read | Tests that need attention, each with a `kind`: `suspected_regression` (a likely product bug, never a flake), `quarantined` or `unstable` (grade D or F). Includes the Safe Auto-Quarantine metadata: `quarantineReasonCode`, `protectedTagsMatched`, and `consecutivePassesSinceQuarantine` toward `autoReleasePassThreshold`. | `projectId?` (required if `AGNOX_PROJECT_ID` is not set) |
 | `toggle_test_quarantine` | Write | Quarantine a test (its failures stop failing the run) or release it. Address it by `testCaseId`, or by `testKey` from `get_execution_failures`. By key, the test case is created if it doesn't exist yet. | `quarantined` (required), `testCaseId?` (id or `AG-TC-12`), `testKey?`, `projectId?`, `title?` (needed when creating), `file?` |
 | `sync_test_cases` | Write | Register automated tests found in the code as Agnox test cases, so they can be tracked and quarantined before their first run. Idempotent. | `tests` (required, at most 500): `[{ file, titlePath }]`, `projectId?` |
 
-Write tools need a Developer or Admin key. With a Viewer key they return a readable permission error.
+Write tools need a Developer or Admin key. With a Viewer key they return a readable permission error. `get_rca_analysis` is marked as not read-only because it may spend your organization's AI tokens and saves the diagnosis on the run; it never deletes anything.
 
 ### Results
 
@@ -299,6 +307,22 @@ Every tool returns a one-line summary followed by compact JSON:
 1. `list_recent_executions` with `{ "status": "FAILED", "limit": 1 }` finds the run.
 2. `get_execution_failures` with `{ "taskId": "run-k3j2" }` returns the error, the spec file, and the `testIds` and `domSnapshot` captured at failure.
 3. The assistant opens `tests/checkout.spec.ts` and replaces the stale selector with one that exists in the snapshot, for example `getByTestId('pay-button')`.
+
+### Find the root cause of a failure
+
+> *"Why does `checkout › pays with card` fail on the last run? Is it the product or the test?"*
+
+1. `get_failing_test_context` returns the error and the stability context.
+2. `get_rca_analysis` with `{ "taskId": "run-k3j2", "testTitle": "pays with card" }` returns the diagnosis and, for example, `"classification": "likely_product_regression"` with the evidence `regressionSuspected: the newest runs are a consistent failure streak…`.
+3. `get_stability_timeline` with `{ "days": 7 }` shows the drop on the day the test started failing, with the commits that landed around it.
+
+The assistant reports a likely product regression with those commits instead of editing the test.
+
+### Check an area before changing it
+
+> *"I'm about to refactor the checkout page. Anything I should know?"*
+
+`get_area_quality_history` with `{ "pathOrPattern": "checkout" }` returns the area's risk, its suspected regressions, flaky and quarantined tests, and recent failures, so the assistant can run the right tests and avoid touching a test that is already flagged.
 
 ### Triage a red nightly
 
@@ -340,6 +364,35 @@ The assistant reads your spec files and calls `sync_test_cases`:
 ```
 
 The result counts `created`, `alreadyLinked` and `skipped`. Calling it again is safe.
+
+---
+
+## Agnox Quality skill
+
+The package ships an [Agent Skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview) that teaches your coding agent a repeatable quality workflow with these tools:
+
+1. **Investigate failures:** `list_recent_executions` → `get_execution_failures` → `get_failing_test_context` → `get_rca_analysis` → `get_stability_timeline`.
+2. **Check the risk before changing code:** `get_area_quality_history` for the file, folder or feature you are about to touch.
+3. **Guardrails:**
+   - Never mask a failure with `test.skip()`, `test.fixme()`, weaker assertions or `waitForTimeout`.
+   - Never fix, skip, quarantine or weaken a suspected regression. Report it as a likely product regression, with the evidence.
+   - Propose a test or locator fix only when the evidence shows UI or test drift, and get a person's approval before changing a business assertion.
+
+Install it in your repository:
+
+```bash
+npx -y @agnox/mcp-server@latest skill install                  # Claude Code: .claude/skills/agnox-quality/SKILL.md
+npx -y @agnox/mcp-server@latest skill install --target cursor  # Cursor: .cursor/rules/agnox-quality.mdc
+npx -y @agnox/mcp-server@latest skill install --target codex   # Codex and other agents: a block in AGENTS.md
+npx -y @agnox/mcp-server@latest skill install --target all     # all three
+```
+
+- Commit the files so every agent on the team follows the same workflow.
+- Run the command again after upgrading to get the latest version. It replaces the skill in place, and in `AGENTS.md` it only touches the block between `<!-- agnox-skill:start -->` and `<!-- agnox-skill:end -->`.
+- `--dir <path>` installs into another directory, such as one package of a monorepo.
+- `skill print --target <claude|cursor|codex>` prints the skill instead of writing it.
+
+The skill ships in the npm package as `skills/agnox-quality/SKILL.md`.
 
 ---
 

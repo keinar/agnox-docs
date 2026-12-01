@@ -95,7 +95,62 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/test-cycles` | Test cycles, newest first. Filter: `projectId` |
 | GET | `/api/v1/test-cycles/{id}` | One cycle with its items |
 | GET | `/api/v1/failure-clusters` | Most frequent failure signatures. `projectId`, `days` (1–30), `limit`. Needs Root Cause Analysis |
-| GET | `/api/v1/quality/unstable-tests` | Quarantined tests and tests scored D or F. `projectId` (required) |
+| GET | `/api/v1/quality/unstable-tests` | Tests that need attention: quarantined, scored D or F, or suspected regressions, with their Safe Auto-Quarantine metadata. `projectId` (required) |
+| GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, stack snippet, last step, report URL and stability context. `projectId` (required), `testId` or `testTitle`, `executionId` |
+| POST | `/api/v1/executions/{taskId}/analysis` | Root cause analysis of one failed test: diagnosis, classification with evidence, `contextUsed`. Body: `testId` or `testTitle`, `forceRefresh`. Needs Root Cause Analysis and your organization's AI key; Developer or Admin key |
+| GET | `/api/v1/quality/stability-timeline` | Daily pass rate with the GitHub commits of the same window. `projectId` (required), `days` (`7`, `14` or `30`, default 14) |
+| GET | `/api/v1/quality/area-history` | Quality history of a spec file, folder or keyword. `projectId` and `pathOrPattern` (required), `days` (1–30, default 30) |
+
+### Tests that need attention
+
+`GET /api/v1/quality/unstable-tests` lists suspected regressions first. A suspected regression (`regressionSuspected`: the newest runs failed in a row; `branchRegressionSuspected`: it fails only on a feature branch) is a likely product bug: Agnox never auto-quarantines it, and it should not be treated as flaky.
+
+```json
+{
+  "id": "6650…", "tcId": "AG-TC-12", "title": "checkout › pays with card", "file": "tests/checkout.spec.ts",
+  "isQuarantined": true, "quarantineSource": "auto", "quarantineReasonCode": "auto_flaky_retry",
+  "stabilityScore": "D", "regressionSuspected": false, "branchRegressionSuspected": false,
+  "protectedTagsMatched": [], "consecutivePassesSinceQuarantine": 2, "autoReleasePassThreshold": 3
+}
+```
+
+`quarantineReasonCode` is `auto_flaky_oscillation`, `auto_flaky_retry` or `manual`. `protectedTagsMatched` lists the project's protected tags (such as `@p0` or `@smoke`) the test carries; those tests are never auto-quarantined. `consecutivePassesSinceQuarantine` counts toward `autoReleasePassThreshold`.
+
+### Root cause analysis
+
+`POST /api/v1/executions/{taskId}/analysis` with `{ "testId": "t1" }` (or `testTitle`) returns:
+
+```json
+{
+  "taskId": "run-k3j2", "testName": "checkout › pays with card", "file": "tests/checkout.spec.ts",
+  "testKey": "4c1f…", "failureSignature": "a1b2c3d4e5f6a7b8c9d0e1f2",
+  "rootCause": "…", "suggestedFix": "…", "cached": true,
+  "classification": "likely_broken_test",
+  "evidence": ["failure cluster correlation: test-code (high confidence)"],
+  "contextUsed": { "github": true, "repository": "acme/shop", "filePath": "tests/checkout.spec.ts", "commitSha": "9f2c…", "comparedFromSha": "41aa…" }
+}
+```
+
+- The diagnosis is cached per error fingerprint. `cached: true` means no AI tokens were spent. With `"forceRefresh": true`, Agnox reads the GitHub context again and asks your AI model for a new diagnosis, which replaces the saved one.
+- `classification` is one of `likely_product_regression`, `likely_broken_test`, `likely_flaky`, `likely_environment`, `likely_test_data` or `unknown`. It comes from signals Agnox already stores, not from the AI model: suspected regressions, the failure cluster's correlation, the quarantine reason and the stability grade. A regression signal always wins over a flaky one. `evidence` lists every signal that fired, strongest first.
+- `contextUsed` is metadata only: it never contains code, tokens or credentials.
+- Errors: `403 FEATURE_DISABLED` when Root Cause Analysis is off, `403 AI_NOT_CONFIGURED` when your organization has no AI key for its provider, and `403 FORBIDDEN` for a Viewer key.
+
+### Stability timeline
+
+`GET /api/v1/quality/stability-timeline?projectId=…&days=14` returns `days` (`date`, `runs`, `passed`, `failed`, `passRate` from 0 to 100, or `null` on a day without runs), `totalRuns`, and the GitHub `commits` (`sha`, `message`, `author`, `date`, `url`) made in the window, with the `repository` they come from. It uses no AI tokens. Local runs are left out. `commits` is empty when GitHub is not connected; see [Stability Timeline](../core-features/stability-and-quarantine.md#stability-timeline-0-ai-tokens).
+
+### Area quality history
+
+`GET /api/v1/quality/area-history?projectId=…&pathOrPattern=tests/checkout` summarises one area of your suite. `pathOrPattern` is literal text, matched case-insensitively against spec files, test titles and folder paths. The response has:
+
+- `risk`: `high` when the area has a suspected regression or a failure cluster classified as a regression, `medium` with recent failures or flaky or quarantined tests, `low` otherwise.
+- `summary`: counts of matching test cases, runs scanned, recent failures, failing tests, quarantined, flaky and suspected-regression tests, and active failure clusters.
+- `regressionSuspected`, `flakyOrQuarantined` and `testCases`: test references with their grade, quarantine reason and protected tags.
+- `failingTests`: failures per test in the window, with the last failure time and signature.
+- `clusters`: the failure clusters behind those failures. `clustersAvailable` is `false` when Root Cause Analysis is off.
+
+It reads stored data only: no AI tokens, no writes. Lists are capped at 20.
 
 ### Run summary
 
