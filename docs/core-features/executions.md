@@ -106,7 +106,9 @@ Use the **View** toggle (top-right of the execution list) to switch modes:
 - **Flat View** — all executions in reverse-chronological order; best for reviewing recent activity
 - **Grouped View** — executions aggregated by `groupName`; each group shows a pass/fail summary badge and the timestamp of the most recent run; click a group header to expand or collapse
 
-Both views support the full filter bar (status, environment, date range) and pagination.
+Both views support the full filter bar (status, environment, date range, **Search groups**) and pagination. The environment filter offers **All envs**, **Dev**, **QA**, **Staging** and **Prod**.
+
+Runs from your own CI get a group too: the [Playwright reporter](../integrations/playwright-reporter.md#run-groups) and [`agnox report upload`](../integrations/report-ingestion.md) take a `groupName` / `--group` (or `AGNOX_GROUP_NAME`), and in GitHub Actions they default to `<workflow name> #<run number>`, so every job and shard of one workflow run is grouped together.
 
 ### Bulk Actions
 

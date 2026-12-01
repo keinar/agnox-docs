@@ -94,6 +94,8 @@ Results go to stdout and diagnostics to stderr, so you can pipe `--json` output 
 | `agnox mcp` | Run the MCP server on stdio |
 | `agnox --help`, `agnox --version` | Usage and version |
 
+Every command also runs through npx without installing, for example `npx -y @agnox/mcp-server@latest report upload junit.xml` or `npx -y @agnox/mcp-server@latest skill install`: the command runs and exits. Run without a command, the package starts the MCP server instead (that is how MCP clients launch it). Versions before 2.2.0 started the MCP server for `skill` and `report` and waited for input; upgrade if `npx @agnox/mcp-server skill install` seems to hang.
+
 ### `agnox setup`
 
 Connects the current repository and your AI coding assistants to Agnox in one step: logs in, picks a project, writes the MCP config for Claude Code, VS Code Copilot, Copilot CLI and Cursor, optionally adds an Agnox section to `.github/copilot-instructions.md` and `CLAUDE.md`, then runs `doctor`.
@@ -166,7 +168,7 @@ agnox runs failures run-k3j2
 ### `agnox trigger`
 
 ```bash
-agnox trigger --image <img> --command <cmd> --env <development|staging|production>
+agnox trigger --image <img> --command <cmd> --env <development|qa|staging|production>
               [--project <id>] [--base-url <url>] [--folder <path>]
               [--wait] [--timeout <sec>] [--json]
 ```
@@ -177,7 +179,7 @@ Starts a run on Agnox's hosted runners.
 |---|---|
 | `--image <img>` | **Required.** Docker image that contains your tests |
 | `--command <cmd>` | **Required.** Command that runs them, for example `npx playwright test` |
-| `--env <env>` | **Required.** `development`, `staging` or `production` |
+| `--env <env>` | **Required.** `development`, `qa`, `staging` or `production` |
 | `--project <id>` | Project to run in (default `AGNOX_PROJECT_ID`) |
 | `--base-url <url>` | Base URL of the application under test |
 | `--folder <path>` | Test folder to run (default: all tests) |
@@ -198,11 +200,11 @@ agnox trigger --image ghcr.io/acme/e2e:latest \
 agnox report upload <file|dir|archive.zip>... [--format junit|allure|auto] [--project <id>]
                     [--branch <name>] [--commit-sha <sha>] [--repository <owner/repo>] [--pr <n>]
                     [--run-url <url>] [--ci github|gitlab|azure|bitbucket|jenkins] [--no-ci-detect]
-                    [--tool <name>] [--env <environment>] [--local] [--run-name <name>]
+                    [--tool <name>] [--env <environment>] [--group <name>] [--local] [--run-name <name>]
                     [--create-cycle | --cycle <id>] [--fail-on-failure] [--json]
 ```
 
-Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them.
+Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them. In GitHub Actions the run is grouped with the other jobs of the same workflow run (`--group` overrides it), and `--env` accepts `qa`.
 
 ```bash
 agnox report upload target/surefire-reports --tool junit5 --branch main --commit-sha "$GIT_COMMIT"

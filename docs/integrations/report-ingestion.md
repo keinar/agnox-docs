@@ -51,7 +51,8 @@ The format is detected from the files. Pass `--format junit` or `--format allure
 | `--ci <provider>` | `github`, `gitlab`, `azure`, `bitbucket` or `jenkins` |
 | `--no-ci-detect` | Don't read Git details from the CI platform's variables |
 | `--tool <name>` | Tool that produced the report, shown with the run (e.g. `maestro`, `pytest`, `selenium`) |
-| `--env <env>` | `development`, `staging` or `production` (default) |
+| `--env <env>` | `development`, `qa`, `staging` or `production` (default). Default `AGNOX_ENVIRONMENT` when set |
+| `--group <name>` | Run group for the Dashboard's **Grouped** view. Default `AGNOX_GROUP_NAME`, else in GitHub Actions `<workflow name> #<run number>`, so every job of one pipeline (for example an Android and an iOS job) is grouped together. Not set automatically with `--local` or `--no-ci-detect`; `--group ""` turns it off. |
 | `--local` | Record a Local run: kept out of pass rate, stability and flaky detection, and sent without CI details |
 | `--run-name <name>` | Name of the Test Cycle created with `--create-cycle` |
 | `--create-cycle` / `--cycle <id>` | Create a Test Cycle for the run, or add the run to an existing one |
@@ -59,6 +60,8 @@ The format is detected from the files. Pass `--format junit` or `--format allure
 | `--json` | Print the API result as JSON |
 
 **Git details are picked up automatically** on GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins: branch, commit, repository, pull request and a link to the job. Flags override what is detected.
+
+**Jobs of one GitHub Actions workflow run are grouped automatically** as `<workflow name> #<run number>`, the same group the [Playwright reporter](./playwright-reporter.md#run-groups) uses, so a pipeline that uploads Maestro results from one job and reports Playwright from another shows up as one group in the Dashboard's **Grouped** view.
 
 **Which files are sent.** From a directory or archive: `*.xml` for JUnit, `*-result.json` and `*-container.json` for Allure. Attachments (screenshots, videos, logs), `environment.properties`, `executor.json` and `categories.json` are never read or sent. A file you name directly is always sent. Symbolic links inside a directory are not followed.
 

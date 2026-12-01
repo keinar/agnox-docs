@@ -391,6 +391,7 @@ npx -y @agnox/mcp-server@latest skill install --target all     # all three
 - Run the command again after upgrading to get the latest version. It replaces the skill in place, and in `AGENTS.md` it only touches the block between `<!-- agnox-skill:start -->` and `<!-- agnox-skill:end -->`.
 - `--dir <path>` installs into another directory, such as one package of a monorepo.
 - `skill print --target <claude|cursor|codex>` prints the skill instead of writing it.
+- Needs `@agnox/mcp-server` 2.2.0 or later through npx: earlier versions started the MCP server for `skill` and waited on stdin instead of installing.
 
 The skill ships in the npm package as `skills/agnox-quality/SKILL.md`.
 

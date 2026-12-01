@@ -50,7 +50,7 @@ Go to **Settings → Schedules** to see all CRON schedules for your organization
 Actions per schedule:
 
 - **Pause / Resume** — the switch stops or restarts future runs without deleting the schedule (`PATCH /api/schedules/:id` with `isActive`).
-- **Edit** — change the name, CRON expression, environment, test folder, Docker image and base URL. Invalid CRON expressions or folders are rejected with a message in the dialog.
+- **Edit** — change the name, CRON expression, environment (Development, QA, Staging or Production), test folder, Docker image and base URL. Invalid CRON expressions or folders are rejected with a message in the dialog.
 - **Run Now** — starts one run immediately with the schedule's current settings (works while paused; quota limits apply) — `POST /api/schedules/:id/run-now`.
 - **Delete** — asks for confirmation, then permanently removes the schedule and cancels future executions. Past executions are kept.
 

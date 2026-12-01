@@ -116,7 +116,7 @@ curl -sS --fail-with-body -X POST https://api.agnox.dev/api/ci/trigger \
 | `command` | string | Yes | Test command, e.g. `npx playwright test` |
 | `folder` | string | No | Test folder passed to `entrypoint.sh` (default `all`) |
 | `config` | object | Yes | Run configuration |
-| `config.environment` | string | Yes | `development`, `staging` or `production` |
+| `config.environment` | string | Yes | `development`, `qa`, `staging` or `production` |
 | `config.baseUrl` | string | No | Overrides the environment URL from Run Settings (injected as `BASE_URL`; must be a valid URL) |
 | `config.envVars` | object | No | Extra environment variables for this run (string values) |
 | `ciContext` | object | Yes | Where the run comes from |

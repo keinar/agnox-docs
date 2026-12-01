@@ -114,7 +114,8 @@ Over the limit, the API answers `429` with a body such as:
 | `format` | `junit`, `allure` or `auto` (default). `auto` refuses a mix of both formats (`AMBIGUOUS_FORMAT`) and unrecognised files (`UNKNOWN_FORMAT`) |
 | `tool` | Tool that produced the report, e.g. `maestro`, `pytest` |
 | `source` | `external-ci` (default) or `local` |
-| `environment` | `development`, `staging` or `production` (default) |
+| `environment` | `development`, `qa`, `staging` or `production` (default) |
+| `groupName` | Run group for the Dashboard's **Grouped** view, e.g. `"Mobile CI #42"`. Trimmed and cut to 128 characters; empty means no group |
 | `ciProvider`, `repository`, `branch`, `commitSha`, `prNumber`, `runUrl` | Git and CI details, as on the Ingest API |
 | `createCycle`, `cycleId`, `runName` | Opt in to a Test Cycle, as on the Ingest API |
 

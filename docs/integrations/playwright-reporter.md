@@ -48,9 +48,11 @@ export default defineConfig({
   reporter: [
     ['list'], // keep your existing reporters
     ['@agnox/playwright-reporter', {
-      apiKey:    process.env.AGNOX_API_KEY!,
-      projectId: process.env.AGNOX_PROJECT_ID!,
-      // environment: 'staging',          // 'development' | 'staging' | 'production'
+      // apiKey and projectId default to AGNOX_API_KEY and AGNOX_PROJECT_ID
+      apiKey:    process.env.AGNOX_API_KEY,
+      projectId: process.env.AGNOX_PROJECT_ID,
+      // environment: 'qa',               // 'development' | 'qa' | 'staging' | 'production'
+      // groupName: 'Nightly regression', // run group (automatic in GitHub Actions)
       // runName: 'nightly suite',        // label shown in the Dashboard
       // uploadArtifacts: 'failed-only',  // 'failed-only' (default) | 'all' | 'none'
       // createCycle: true,               // also create a Test Cycle for this run
@@ -68,11 +70,13 @@ export default defineConfig({
 
 | Option | Type | Required | Default | Description |
 |---|---|---|---|---|
-| `apiKey` | string | Yes* | — | Your Agnox API key. *Not needed for a `dryRun`. |
-| `projectId` | string | Yes* | — | The Agnox project the run belongs to. *Not needed for a `dryRun`. |
+| `apiKey` | string | Yes* | `AGNOX_API_KEY` | Your Agnox API key. *Not needed for a `dryRun`. |
+| `projectId` | string | Yes* | `AGNOX_PROJECT_ID` | The Agnox project the run belongs to. *Not needed for a `dryRun`. |
+| `strict` | boolean | No | `false` | Throw at startup when `apiKey` or `projectId` is missing. By default the reporter warns once and your tests run without reporting. See [Missing credentials](#missing-credentials). |
 | `baseUrl` | string | No | `https://api.agnox.dev` | The Agnox API URL. **Not** your application's URL — leave it unset. |
 | `runName` | string | No | — | Label for the run (also the Test Cycle name when `createCycle` is on). |
-| `environment` | `'development' \| 'staging' \| 'production'` | No | `'production'` | Environment recorded on the run. |
+| `environment` | `'development' \| 'qa' \| 'staging' \| 'production'` | No | `AGNOX_ENVIRONMENT`, else `'production'` | Environment recorded on the run. An unknown `AGNOX_ENVIRONMENT` value prints a warning and is reported as `production`. |
+| `groupName` | string | No | `AGNOX_GROUP_NAME`, else the GitHub Actions workflow run | Run group for the Dashboard's **Grouped** view. See [Run groups](#run-groups). `''` turns grouping off. |
 | `uploadArtifacts` | `'failed-only' \| 'all' \| 'none'` | No | `'failed-only'` | Which tests' screenshots, videos and traces are uploaded. See [Artifacts](#artifacts-screenshots-videos-traces). |
 | `createCycle` | boolean | No | `false` | Also create a Test Cycle for this run. |
 | `cycleId` | string | No | — | Add the run to an existing Test Cycle of the same project. Takes precedence over `createCycle`. |
@@ -90,6 +94,16 @@ export default defineConfig({
 | `maxBatchSize` | number | No | `50` | Events per batch before an early flush. |
 | `debug` | boolean | No | `false` | Log reporter activity to stderr. |
 
+### Missing credentials
+
+If `apiKey` or `projectId` is missing (and neither `AGNOX_API_KEY` nor `AGNOX_PROJECT_ID` is set), the reporter prints one line and your tests run as usual, without reporting:
+
+```
+[agnox] Reporting disabled: missing AGNOX_API_KEY. Tests will run normally without Agnox reporting.
+```
+
+This keeps pull requests from forks, whose workflows get no secrets, green. To make a missing credential fail the run instead, set `strict: true`.
+
 ### Finding your credentials
 
 - **API key:** **Settings → Profile → API Access** → **Generate New Key**. The key is shown once — store it as a CI secret.
@@ -99,7 +113,7 @@ export default defineConfig({
 
 ## How It Works
 
-1. When Playwright starts, the reporter opens a session with Agnox.
+1. When Playwright starts, the reporter opens a session with Agnox. Playwright doesn't wait for this, so results of tests that start or finish first are held and sent, in order and with their original timing, as soon as the session exists. The first test of a run never shows up untitled.
 2. While tests run, results and log lines are sent in small batches every 2 seconds — they appear live in the dashboard.
 3. Screenshots, videos and traces of failed tests are uploaded in the background.
 4. When Playwright finishes, the run is closed with its final status.
@@ -149,6 +163,18 @@ AGNOX_REPORT=true npx playwright test
 `ciOnly` is off by default so that a first run from your laptop shows up in Agnox without extra configuration. `skipLocalRuns: true` is the same option under another name.
 
 > **Upgrading from 2.4.x or earlier:** older versions reported every run, laptop runs included, as External CI. Runs already recorded keep that source. Agnox servers that predate local runs accept 2.5.0 too: the reporter then records the run as External CI.
+
+### Run groups
+
+Runs with the same group appear together in the Dashboard's **Grouped** view (switch **Flat / Grouped** above the list), and **Search groups** filters by it. The reporter picks the group in this order:
+
+1. the `groupName` option;
+2. the `AGNOX_GROUP_NAME` environment variable;
+3. in **GitHub Actions**, `<workflow name> #<run number>`, for example `E2E #42` (the run ID when there is no run number).
+
+So every job and shard of one GitHub Actions workflow run is grouped without any configuration, and re-running failed jobs keeps the run number, so the re-run joins the same group. Set `groupName: ''` to turn grouping off. Names are cut to 128 characters, and secrets in them are redacted.
+
+> **Server compatibility:** reporter 2.7.0 sends `groupName` and accepts `environment: 'qa'`. An Agnox server that does not know `groupName` still records the run, ungrouped (the reporter retries without it). Self-hosted servers must be upgraded before a run can use `qa`.
 
 ### Test Cycles are opt-in
 

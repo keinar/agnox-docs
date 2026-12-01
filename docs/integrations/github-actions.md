@@ -63,6 +63,8 @@ jobs:
 
 Branch, commit, PR number and the job link are detected automatically. Artifacts of failed tests upload by default (`uploadArtifacts: 'failed-only'`, 25 MB per file, 150 MB per run).
 
+Every job and shard of one workflow run is grouped automatically as `<workflow name> #<run number>` (here `E2E Tests (External CI) #42`), so a sharded or multi-job pipeline appears as one group in the Dashboard's **Grouped** view. Set `AGNOX_GROUP_NAME` (or the reporter's `groupName`) to choose another name, and `AGNOX_ENVIRONMENT: qa` to label the runs with the QA environment. On a pull request from a fork, where secrets are empty, the reporter prints one warning and the tests still run.
+
 ---
 
 ## Option B: Trigger an Agnox Hosted Run
