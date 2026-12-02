@@ -278,6 +278,7 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | `get_stability_timeline` | Read | Daily pass rate over 7, 14 or 30 days with the GitHub commits of the same window, plus `drops`: days whose pass rate fell 10 points or more, each with the commits around it. No AI tokens. | `projectId?`, `days?` (`7`, `14` or `30`, default 14) |
 | `get_area_quality_history` | Read | Risk history of a spec file, folder or feature keyword: `risk` (high, medium, low), matching test cases, recent failures, flaky and quarantined tests, suspected regressions and their failure clusters. Call it before changing an area. No AI tokens. | `pathOrPattern` (required), `projectId?`, `days?` (1–30, default 30) |
 | `get_release_readiness` | Read | The [Release Readiness Gate](../guides/release-readiness-gate.md): `READY`, `REVIEW_REQUIRED` or `BLOCKED` from the latest CI and hosted runs, with the checks behind it (CI evidence, unquarantined failures, pass rate, quarantine and flake debt, required suites), the blocking and quarantined failures, the evaluated runs and a dashboard link. Local runs never count. No AI tokens. | `projectId?`, `branch?`, `commit?`, `environment?` (`development`, `qa`, `staging`, `production`), `groupName?` |
+| `audit_pr_tests` | Read (local) | The [PR Test Auditor](../guides/pr-test-auditor.md): deterministic checks of the tests in a diff before a pull request is opened. Reads the local git repository (default `origin/main` to the working tree, untracked files included) or a `diffText`, and returns findings (`no-only-tests`, `no-new-skips`, `no-hard-waits`, `no-force-click`, `weakened-assertions`, `missing-test-updates`, `invalid-suppression`) with file, line and snippet, plus a `PASS`/`WARN`/`FAIL` verdict. Works without an API key; with one, notes changed test files whose tests are quarantined, unstable or suspected regressions. No AI tokens. | `baseRef?`, `headRef?`, `staged?`, `diffText?`, `cwd?`, `projectId?`, `failOn?` (`error`, `warn`, `never`), `ignoreMissingTests?`, `skipsAsErrors?` |
 | `get_flaky_and_quarantined_tests` | Read | Tests that need attention, each with a `kind`: `suspected_regression` (a likely product bug, never a flake), `quarantined` or `unstable` (grade D or F). Includes the Safe Auto-Quarantine metadata: `quarantineReasonCode`, `protectedTagsMatched`, and `consecutivePassesSinceQuarantine` toward `autoReleasePassThreshold`. | `projectId?` (required if `AGNOX_PROJECT_ID` is not set) |
 | `toggle_test_quarantine` | Write | Quarantine a test (its failures stop failing the run) or release it. Address it by `testCaseId`, or by `testKey` from `get_execution_failures`. By key, the test case is created if it doesn't exist yet. | `quarantined` (required), `testCaseId?` (id or `AG-TC-12`), `testKey?`, `projectId?`, `title?` (needed when creating), `file?` |
 | `sync_test_cases` | Write | Register automated tests found in the code as Agnox test cases, so they can be tracked and quarantined before their first run. Idempotent. | `tests` (required, at most 500): `[{ file, titlePath }]`, `projectId?` |
@@ -331,6 +332,12 @@ The assistant reports a likely product regression with those commits instead of 
 
 The assistant calls `get_release_readiness` with the branch, reads the failing checks and `blockingFailures`, then investigates each failure with `get_failing_test_context` and `get_rca_analysis`. It never quarantines or skips a test to turn the verdict green.
 
+### Audit test changes before opening a pull request
+
+> *"Audit my test changes before I open the pull request."*
+
+The assistant calls `audit_pr_tests`, fixes each finding (a fixed sleep becomes a wait for a condition, a removed assertion comes back, a `.only` goes), and calls it again until it passes. It never adds an `agnox-audit-ignore` comment, a skip or `optional: true` just to turn the verdict green. See [PR Test Auditor](../guides/pr-test-auditor.md#mcp-audit_pr_tests).
+
 ### Triage a red nightly
 
 > *"Is last night's failure one problem or many?"*
@@ -380,7 +387,8 @@ The package ships an [Agent Skill](https://docs.claude.com/en/docs/agents-and-to
 
 1. **Investigate failures:** `list_recent_executions` → `get_execution_failures` → `get_failing_test_context` → `get_rca_analysis` → `get_stability_timeline`.
 2. **Check the risk before changing code:** `get_area_quality_history` for the file, folder or feature you are about to touch.
-3. **Guardrails:**
+3. **Before a pull request:** `audit_pr_tests` on the change, and fix its findings; before merging or releasing, `get_release_readiness`.
+4. **Guardrails:**
    - Never mask a failure with `test.skip()`, `test.fixme()`, weaker assertions or `waitForTimeout`.
    - Never fix, skip, quarantine or weaken a suspected regression. Report it as a likely product regression, with the evidence.
    - Propose a test or locator fix only when the evidence shows UI or test drift, and get a person's approval before changing a business assertion.

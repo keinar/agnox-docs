@@ -3,6 +3,6 @@
   "position": 4.5,
   "link": {
     "type": "generated-index",
-    "description": "Task-oriented guides that combine Agnox features end to end, such as gating a release on your test evidence."
+    "description": "Task-oriented guides that combine Agnox features end to end, such as gating a release on your test evidence or auditing the tests in a pull request."
   }
 }

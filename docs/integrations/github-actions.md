@@ -130,6 +130,30 @@ See [Release Readiness Gate →](../guides/release-readiness-gate) for the check
 
 ---
 
+## Audit the tests in a pull request
+
+Catch a `.only`, a new skip, a fixed sleep, a forced click or a deleted assertion before it merges. The PR Test Auditor reads the pull request diff, needs no API key, and annotates the changed lines:
+
+```yaml
+pr-test-audit:
+  if: github.event_name == 'pull_request'
+  runs-on: ubuntu-latest
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    - run: npx -y @agnox/mcp-server@latest audit pr --base "origin/$BASE_REF" --head HEAD --format markdown --fail-on never >> "$GITHUB_STEP_SUMMARY"
+      env:
+        BASE_REF: ${{ github.base_ref }}
+    - run: npx -y @agnox/mcp-server@latest audit pr --base "origin/$BASE_REF" --head HEAD --format github
+      env:
+        BASE_REF: ${{ github.base_ref }}
+```
+
+The first step writes a summary table to the job page; the second adds inline annotations and fails the job on errors. See [PR Test Auditor →](../guides/pr-test-auditor) for the rules, suppression comments and exit codes.
+
+---
+
 ## Smart PR Routing
 
 Enable **Smart PR Routing** in **Settings → Features** to let Agnox pick the test folder to run from the files changed in a push or pull request. Point your repository's webhook at:
@@ -148,4 +172,5 @@ https://api.agnox.dev/api/webhooks/ci/pr?token=<organizationId>&projectId=<proje
 - [Docker Container Setup →](./docker-setup)
 - [Smart PR Routing →](../ai-capabilities/pr-routing)
 - [Release Readiness Gate →](../guides/release-readiness-gate)
+- [PR Test Auditor →](../guides/pr-test-auditor)
 - [CI & Webhooks API →](../api-reference/ci-and-webhooks)

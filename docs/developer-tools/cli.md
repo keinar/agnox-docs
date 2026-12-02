@@ -87,6 +87,7 @@ Results go to stdout and diagnostics to stderr, so you can pipe `--json` output 
 | `agnox trigger` | Start a hosted run, and optionally wait for it to finish |
 | `agnox report upload` | Upload JUnit XML or Allure results as a run |
 | `agnox gate check` | Release Readiness Gate: `READY`, `REVIEW_REQUIRED` or `BLOCKED` for CI |
+| `agnox audit pr` | PR Test Auditor: flags focused or skipped tests, hard waits, forced clicks and weakened assertions in a pull request diff (no API key needed) |
 | `agnox export-specs` | Write Playwright skeletons for manual test cases |
 | `agnox setup` | Log in, pick a project, and configure Claude Code, VS Code, Copilot CLI and Cursor for this repository |
 | `agnox doctor` | Check the key, project, MCP config files and a live MCP handshake |
@@ -252,6 +253,31 @@ agnox gate check --commit "$GITHUB_SHA" --fail-on-review --format markdown >> "$
 
 Exit codes: `0` `READY` (and `REVIEW_REQUIRED` without `--fail-on-review`), `1` `BLOCKED` (or `REVIEW_REQUIRED` with `--fail-on-review`), `2` a usage, configuration or network error. Only the verdict goes to stdout.
 
+### `agnox audit pr`
+
+The [PR Test Auditor](../guides/pr-test-auditor.md): it reads the diff of a pull request and reports what weakens the tests: `.only`, new skips, hard waits, `{ force: true }`, removed assertions and empty `catch` blocks in Playwright/JS/TS tests and Maestro flows, plus source changes without test changes. It's deterministic and needs no API key.
+
+```bash
+agnox audit pr                                        # origin/main to the working tree, untracked files included
+agnox audit pr --base "origin/$BASE_REF" --head HEAD --format github
+agnox audit pr --staged --fail-on warn
+agnox audit pr --diff-file pr.diff --format json
+```
+
+| Option | Description |
+|---|---|
+| `--base <ref>` | Branch the pull request targets (default `origin/main`) |
+| `--head <ref>` | Audit `base...head`. Without it, the merge base is compared with the working tree |
+| `--staged` | Audit only the staged changes |
+| `--diff-file <path>` | Audit a unified diff file instead of reading git |
+| `--fail-on error\|warn\|never` | Lowest severity that exits `1` (default `error`) |
+| `--format text\|json\|markdown\|github` | `text` (default), the report as `json`, a `markdown` table for `$GITHUB_STEP_SUMMARY`, or `github` workflow commands for inline pull request annotations |
+| `--ignore-missing-tests` | Turn off the `missing-test-updates` rule |
+| `--error-on-skips` | Report new skips as errors |
+| `--project <id>` | With `AGNOX_API_KEY`: note changed test files whose tests are quarantined or unstable in Agnox (default `AGNOX_PROJECT_ID`). Informational; an unreachable Agnox never fails the audit |
+
+Exit codes: `0` pass, `1` a finding at or above `--fail-on`, `2` a git, usage or configuration error (for example a shallow clone without the base branch). Suppress a reviewed finding in the code with `// agnox-audit-ignore <ruleId>: <reason>`; the reason is required. See [PR Test Auditor](../guides/pr-test-auditor.md) for every rule.
+
 ### `agnox skill`
 
 Installs the [Agnox Quality skill](./mcp-server.md#agnox-quality-skill): the failure investigation workflow and guardrails for your coding agent.
@@ -285,7 +311,7 @@ Runs the [MCP server](./mcp-server.md) on stdio. It takes no arguments and is co
 
 Code `2` lets a pipeline tell "the tests failed" apart from "the pipeline couldn't reach Agnox".
 
-`agnox gate check` has its own codes: `0` ready, `1` blocked, `2` any error (see [`agnox gate check`](#agnox-gate-check)), so a gate that can't reach Agnox never reads as a blocked release.
+`agnox gate check` has its own codes: `0` ready, `1` blocked, `2` any error (see [`agnox gate check`](#agnox-gate-check)), so a gate that can't reach Agnox never reads as a blocked release. `agnox audit pr` likewise: `0` pass, `1` findings, `2` any error (see [`agnox audit pr`](#agnox-audit-pr)).
 
 ## Use in CI
 
@@ -335,6 +361,20 @@ e2e:
 ```
 
 The step fails when the release is `BLOCKED`, and the job summary shows the checks and blocking failures. See [Release Readiness Gate](../guides/release-readiness-gate.md).
+
+### Audit the tests in a pull request
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- name: PR test audit
+  run: npx -y @agnox/mcp-server@latest audit pr --base "origin/$BASE_REF" --head HEAD --format github
+  env:
+    BASE_REF: ${{ github.base_ref }}
+```
+
+Errors and warnings appear as annotations on the changed lines, and the step fails on errors. See [PR Test Auditor](../guides/pr-test-auditor.md#github-actions) for the full workflow with a job summary.
 
 ### Treat a failed run differently from an outage
 
