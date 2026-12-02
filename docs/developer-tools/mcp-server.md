@@ -277,6 +277,7 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | `get_rca_analysis` | Write (AI) | Root cause analysis of one failed test: the diagnosis (`rootCause`, `suggestedFix`), a `classification` (`likely_product_regression`, `likely_broken_test`, `likely_flaky`, `likely_environment`, `likely_test_data` or `unknown`) with its `evidence`, and `contextUsed` (repository, file and commit SHAs; never code or secrets). Cached diagnoses cost no AI tokens (`cached: true`); otherwise, or with `forceRefresh`, it calls your organization's AI model and saves the result. Needs Root Cause Analysis and your organization's AI key. | `taskId` (required), `testId?` or `testTitle?`, `forceRefresh?` |
 | `get_stability_timeline` | Read | Daily pass rate over 7, 14 or 30 days with the GitHub commits of the same window, plus `drops`: days whose pass rate fell 10 points or more, each with the commits around it. No AI tokens. | `projectId?`, `days?` (`7`, `14` or `30`, default 14) |
 | `get_area_quality_history` | Read | Risk history of a spec file, folder or feature keyword: `risk` (high, medium, low), matching test cases, recent failures, flaky and quarantined tests, suspected regressions and their failure clusters. Call it before changing an area. No AI tokens. | `pathOrPattern` (required), `projectId?`, `days?` (1–30, default 30) |
+| `get_release_readiness` | Read | The [Release Readiness Gate](../guides/release-readiness-gate.md): `READY`, `REVIEW_REQUIRED` or `BLOCKED` from the latest CI and hosted runs, with the checks behind it (CI evidence, unquarantined failures, pass rate, quarantine and flake debt, required suites), the blocking and quarantined failures, the evaluated runs and a dashboard link. Local runs never count. No AI tokens. | `projectId?`, `branch?`, `commit?`, `environment?` (`development`, `qa`, `staging`, `production`), `groupName?` |
 | `get_flaky_and_quarantined_tests` | Read | Tests that need attention, each with a `kind`: `suspected_regression` (a likely product bug, never a flake), `quarantined` or `unstable` (grade D or F). Includes the Safe Auto-Quarantine metadata: `quarantineReasonCode`, `protectedTagsMatched`, and `consecutivePassesSinceQuarantine` toward `autoReleasePassThreshold`. | `projectId?` (required if `AGNOX_PROJECT_ID` is not set) |
 | `toggle_test_quarantine` | Write | Quarantine a test (its failures stop failing the run) or release it. Address it by `testCaseId`, or by `testKey` from `get_execution_failures`. By key, the test case is created if it doesn't exist yet. | `quarantined` (required), `testCaseId?` (id or `AG-TC-12`), `testKey?`, `projectId?`, `title?` (needed when creating), `file?` |
 | `sync_test_cases` | Write | Register automated tests found in the code as Agnox test cases, so they can be tracked and quarantined before their first run. Idempotent. | `tests` (required, at most 500): `[{ file, titlePath }]`, `projectId?` |
@@ -323,6 +324,12 @@ The assistant reports a likely product regression with those commits instead of 
 > *"I'm about to refactor the checkout page. Anything I should know?"*
 
 `get_area_quality_history` with `{ "pathOrPattern": "checkout" }` returns the area's risk, its suspected regressions, flaky and quarantined tests, and recent failures, so the assistant can run the right tests and avoid touching a test that is already flagged.
+
+### Check a release before merging
+
+> *"Is this branch ready to release? What's blocking it?"*
+
+The assistant calls `get_release_readiness` with the branch, reads the failing checks and `blockingFailures`, then investigates each failure with `get_failing_test_context` and `get_rca_analysis`. It never quarantines or skips a test to turn the verdict green.
 
 ### Triage a red nightly
 

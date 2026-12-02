@@ -86,6 +86,7 @@ Results go to stdout and diagnostics to stderr, so you can pipe `--json` output 
 | `agnox runs failures <taskId>` | Failed tests of one run |
 | `agnox trigger` | Start a hosted run, and optionally wait for it to finish |
 | `agnox report upload` | Upload JUnit XML or Allure results as a run |
+| `agnox gate check` | Release Readiness Gate: `READY`, `REVIEW_REQUIRED` or `BLOCKED` for CI |
 | `agnox export-specs` | Write Playwright skeletons for manual test cases |
 | `agnox setup` | Log in, pick a project, and configure Claude Code, VS Code, Copilot CLI and Cursor for this repository |
 | `agnox doctor` | Check the key, project, MCP config files and a live MCP handshake |
@@ -233,6 +234,24 @@ Safety rules: only flat, lower-case `*.spec.ts` names are written (at most 500 f
 
 See [Migrate & export test cases](../core-features/migrate-test-cases.md#export-manual-cases-as-playwright-skeletons) for what a generated file looks like.
 
+### `agnox gate check`
+
+The [Release Readiness Gate](../guides/release-readiness-gate.md) for a pipeline: it prints the project's verdict (`READY`, `REVIEW_REQUIRED` or `BLOCKED`), each check, and the blocking failures, then exits with a code your CI can act on. Local runs never count.
+
+```bash
+agnox gate check --group "E2E #42" --env staging
+agnox gate check --commit "$GITHUB_SHA" --fail-on-review --format markdown >> "$GITHUB_STEP_SUMMARY"
+```
+
+| Option | Description |
+|---|---|
+| `--project <id>` | Project (default `AGNOX_PROJECT_ID`) |
+| `--branch <name>`, `--commit <sha>`, `--env <environment>`, `--group <name>` | Scope: only runs of this branch, commit (SHA or a prefix of at least 4 characters), environment or run group. Without `--commit` or `--group`, the latest run's group (or commit) is evaluated |
+| `--fail-on-review` | Exit `1` on `REVIEW_REQUIRED` too |
+| `--format text\|json\|markdown` | `text` (default), the full API response as `json`, or a `markdown` summary table for `$GITHUB_STEP_SUMMARY` or a pull request comment |
+
+Exit codes: `0` `READY` (and `REVIEW_REQUIRED` without `--fail-on-review`), `1` `BLOCKED` (or `REVIEW_REQUIRED` with `--fail-on-review`), `2` a usage, configuration or network error. Only the verdict goes to stdout.
+
 ### `agnox skill`
 
 Installs the [Agnox Quality skill](./mcp-server.md#agnox-quality-skill): the failure investigation workflow and guardrails for your coding agent.
@@ -265,6 +284,8 @@ Runs the [MCP server](./mcp-server.md) on stdio. It takes no arguments and is co
 | `2` | `trigger --wait`: the run finished but didn't pass (`FAILED`, `ERROR` or `UNSTABLE`). `report upload --fail-on-failure`: the uploaded run failed. |
 
 Code `2` lets a pipeline tell "the tests failed" apart from "the pipeline couldn't reach Agnox".
+
+`agnox gate check` has its own codes: `0` ready, `1` blocked, `2` any error (see [`agnox gate check`](#agnox-gate-check)), so a gate that can't reach Agnox never reads as a blocked release.
 
 ## Use in CI
 
@@ -302,6 +323,18 @@ e2e:
     AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
     AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
 ```
+
+### Gate a release
+
+```yaml
+- name: Release readiness gate
+  run: npx -y @agnox/mcp-server@latest gate check --group "${{ github.workflow }} #${{ github.run_number }}" --format markdown >> "$GITHUB_STEP_SUMMARY"
+  env:
+    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+```
+
+The step fails when the release is `BLOCKED`, and the job summary shows the checks and blocking failures. See [Release Readiness Gate](../guides/release-readiness-gate.md).
 
 ### Treat a failed run differently from an outage
 

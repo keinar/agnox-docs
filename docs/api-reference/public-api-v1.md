@@ -101,6 +101,9 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, stack snippet, last step, report URL and stability context. `projectId` (required), `testId` or `testTitle`, `executionId` |
 | POST | `/api/v1/executions/{taskId}/analysis` | Root cause analysis of one failed test: diagnosis, classification with evidence, `contextUsed`. Body: `testId` or `testTitle`, `forceRefresh`. Needs Root Cause Analysis and your organization's AI key; Developer or Admin key |
 | GET | `/api/v1/quality/stability-timeline` | Daily pass rate with the GitHub commits of the same window. `projectId` (required), `days` (`7`, `14` or `30`, default 14) |
+| GET | `/api/v1/projects/{projectId}/release-readiness` | [Release Readiness Gate](../guides/release-readiness-gate.md) verdict (`READY`, `REVIEW_REQUIRED`, `BLOCKED`) with its checks, evaluated runs and blocking failures. `branch`, `commit`, `environment`, `groupName` |
+| GET | `/api/v1/projects/{projectId}/release-readiness/policy` | The project's release gate policy, its defaults and the customized fields |
+| PATCH | `/api/v1/projects/{projectId}/release-readiness/policy` | Change the release gate policy; `null` resets a field. Developer or Admin key |
 | GET | `/api/v1/quality/area-history` | Quality history of a spec file, folder or keyword. `projectId` and `pathOrPattern` (required), `days` (1–30, default 30) |
 
 ### Upload a report
@@ -171,6 +174,10 @@ The response carries the run's `taskId` and `status`, a `summary` (`total`, `pas
 - `clusters`: the failure clusters behind those failures. `clustersAvailable` is `false` when Root Cause Analysis is off.
 
 It reads stored data only: no AI tokens, no writes. Lists are capped at 20.
+
+### Release readiness
+
+`GET /api/v1/projects/{projectId}/release-readiness` returns a deterministic `verdict` (`READY`, `REVIEW_REQUIRED` or `BLOCKED`), a `summary`, the `checks` (each with `id`, `status` `pass`/`warn`/`fail`, `summary` and `evidence` of run ids, test keys and counts), the evaluated `runs`, `blockingFailures`, `quarantinedFailures` and a `dashboardUrl`. Local runs never count. Without `commit` or `groupName`, the latest run's group (or commit) is evaluated. The thresholds come from the project's policy (`GET`/`PATCH …/release-readiness/policy`). See [Release Readiness Gate](../guides/release-readiness-gate.md).
 
 ### Run summary
 

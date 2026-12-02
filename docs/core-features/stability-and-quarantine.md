@@ -145,3 +145,4 @@ Because likely regressions are never auto-quarantined, a test that starts failin
 - [Flakiness Detective →](../ai-capabilities/flakiness-detective)
 - [Flakiness Governance at Scale (Playbook) →](../playbooks/flakiness-governance-at-scale)
 - [Running & Managing Executions →](./executions)
+- [Release Readiness Gate →](../guides/release-readiness-gate)

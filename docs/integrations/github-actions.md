@@ -110,6 +110,26 @@ The full request schema and error codes are in the [CI & Webhooks API →](../ap
 
 ---
 
+## Gate the release
+
+After your test jobs, add a job that asks Agnox whether the release is ready. It fails when the verdict is `BLOCKED` and writes a summary table to the job page:
+
+```yaml
+release-gate:
+  needs: [e2e]
+  if: always()
+  runs-on: ubuntu-latest
+  steps:
+    - run: npx -y @agnox/mcp-server@latest gate check --group "${{ github.workflow }} #${{ github.run_number }}" --format markdown >> "$GITHUB_STEP_SUMMARY"
+      env:
+        AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+        AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+```
+
+See [Release Readiness Gate →](../guides/release-readiness-gate) for the checks, the policy and the exit codes.
+
+---
+
 ## Smart PR Routing
 
 Enable **Smart PR Routing** in **Settings → Features** to let Agnox pick the test folder to run from the files changed in a push or pull request. Point your repository's webhook at:
@@ -127,4 +147,5 @@ https://api.agnox.dev/api/webhooks/ci/pr?token=<organizationId>&projectId=<proje
 - [Native Playwright Reporter →](./playwright-reporter)
 - [Docker Container Setup →](./docker-setup)
 - [Smart PR Routing →](../ai-capabilities/pr-routing)
+- [Release Readiness Gate →](../guides/release-readiness-gate)
 - [CI & Webhooks API →](../api-reference/ci-and-webhooks)
