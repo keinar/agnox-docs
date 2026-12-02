@@ -54,7 +54,7 @@ The format is detected from the files. Pass `--format junit` or `--format allure
 | `--env <env>` | `development`, `qa`, `staging` or `production` (default). Default `AGNOX_ENVIRONMENT` when set |
 | `--group <name>` | Run group for the Dashboard's **Grouped** view. Default `AGNOX_GROUP_NAME`, else in GitHub Actions `<workflow name> #<run number>`, so every job of one pipeline (for example an Android and an iOS job) is grouped together. Not set automatically with `--local` or `--no-ci-detect`; `--group ""` turns it off. |
 | `--local` | Record a Local run: kept out of pass rate, stability and flaky detection, and sent without CI details |
-| `--run-name <name>` | Name of the run, for example `Android` or `iOS`; the [Release Readiness Gate](../guides/release-readiness-gate.md)'s required run names match it. Also names the Test Cycle created with `--create-cycle` |
+| `--run-name <name>` | Name of the run, for example `Android` or `iOS` (default in GitHub Actions: the job id, `GITHUB_JOB`; `--run-name ""` turns it off); the [Release Readiness Gate](../guides/release-readiness-gate.md)'s required run names match it. Also names the Test Cycle created with `--create-cycle` |
 | `--create-cycle` / `--cycle <id>` | Create a Test Cycle for the run, or add the run to an existing one |
 | `--fail-on-failure` | Exit with code `2` when the run failed |
 | `--json` | Print the API result as JSON |

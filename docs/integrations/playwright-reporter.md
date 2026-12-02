@@ -74,7 +74,7 @@ export default defineConfig({
 | `projectId` | string | Yes* | `AGNOX_PROJECT_ID` | The Agnox project the run belongs to. *Not needed for a `dryRun`. |
 | `strict` | boolean | No | `false` | Throw at startup when `apiKey` or `projectId` is missing. By default the reporter warns once and your tests run without reporting. See [Missing credentials](#missing-credentials). |
 | `baseUrl` | string | No | `https://api.agnox.dev` | The Agnox API URL. **Not** your application's URL — leave it unset. |
-| `runName` | string | No | — | Label for the run (also the Test Cycle name when `createCycle` is on). |
+| `runName` | string | No | In GitHub Actions: the job id (`GITHUB_JOB`), plus ` <current>/<total>` when sharded, e.g. `e2e 2/3` | Label for the run, shown in place of its raw id in the dashboard (also the Test Cycle name when `createCycle` is on). An empty string turns the GitHub Actions default off. |
 | `environment` | `'development' \| 'qa' \| 'staging' \| 'production'` | No | `AGNOX_ENVIRONMENT`, else `'production'` | Environment recorded on the run. An unknown `AGNOX_ENVIRONMENT` value prints a warning and is reported as `production`. |
 | `groupName` | string | No | `AGNOX_GROUP_NAME`, else the GitHub Actions workflow run | Run group for the Dashboard's **Grouped** view. See [Run groups](#run-groups). `''` turns grouping off. |
 | `uploadArtifacts` | `'failed-only' \| 'all' \| 'none'` | No | `'failed-only'` | Which tests' screenshots, videos and traces are uploaded. See [Artifacts](#artifacts-screenshots-videos-traces). |

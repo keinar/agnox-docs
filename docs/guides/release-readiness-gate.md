@@ -88,7 +88,7 @@ Each project has a Release Gate Policy. Projects that never changed it use the b
 Change the policy in **Settings → Run Settings → Release Gate Policy**. Admins and developers can edit it; other roles see it read-only.
 
 - **Required tools** match the tool of each run, lower-cased. For a reporter run this is the framework (`playwright`, `jest`, `vitest`, `cypress`). For a report upload it is `--tool` (for example `maestro` or `pytest`), or else the report format (`junit`, `allure`). Hosted runs count as `agnox-hosted`.
-- **Required run names** match the run name (`runName`, or `--run-name`) case-insensitively. Only runs reported after the Release Readiness Gate shipped store their name.
+- **Required run names** match the run name (`runName`, or `--run-name`) case-insensitively. A shard of a job counts for the job: `e2e 2/3` (the reporter's default name for a sharded job in GitHub Actions) satisfies a required `e2e`. Only runs reported after the Release Readiness Gate shipped store their name.
 
 ---
 

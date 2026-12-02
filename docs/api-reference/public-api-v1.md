@@ -83,7 +83,7 @@ Over the limit, the API answers `429` with a body such as:
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/v1/projects` | Projects: `id`, `name`, `slug` |
-| GET | `/api/v1/executions` | Runs, newest first. Filters: `projectId`, `status` (comma-separated) |
+| GET | `/api/v1/executions` | Runs, newest first, each with its `runName` and `groupName`. Filters: `projectId`, `status` (comma-separated), `groupName` |
 | POST | `/api/v1/executions` | Trigger a run. Same body as `POST /api/ci/trigger`. `201 { taskId, cycleId? }` |
 | GET | `/api/v1/executions/{taskId}` | One run with its counts |
 | POST | `/api/v1/reports` | Upload JUnit XML or Allure results as a finished run. `201 { taskId, status, format, summary, … }`. Developer or Admin key |
@@ -98,7 +98,7 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/test-cycles/{id}` | One cycle with its items |
 | GET | `/api/v1/failure-clusters` | Most frequent failure signatures. `projectId`, `days` (1–30), `limit`. Needs Root Cause Analysis |
 | GET | `/api/v1/quality/unstable-tests` | Tests that need attention: quarantined, scored D or F, or suspected regressions, with their Safe Auto-Quarantine metadata. `projectId` (required) |
-| GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, stack snippet, last step, report URL and stability context. `projectId` (required), `testId` or `testTitle`, `executionId` |
+| GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, stack snippet, last step, report URL, the run it came from (`taskId`, `runName`, `groupName`) and stability context. `projectId` (required); one of `testId`, `testKey`, `testTitle` (alias `testName`) or `specFile`; `executionId` (alias `taskId`), `groupName`. Without a run id, the newest of the last 30 FAILED/UNSTABLE runs holding the test is used, so a failure in an earlier shard is found |
 | POST | `/api/v1/executions/{taskId}/analysis` | Root cause analysis of one failed test: diagnosis, classification with evidence, `contextUsed`. Body: `testId` or `testTitle`, `forceRefresh`. Needs Root Cause Analysis and your organization's AI key; Developer or Admin key |
 | GET | `/api/v1/quality/stability-timeline` | Daily pass rate with the GitHub commits of the same window. `projectId` (required), `days` (`7`, `14` or `30`, default 14) |
 | GET | `/api/v1/projects/{projectId}/release-readiness` | [Release Readiness Gate](../guides/release-readiness-gate.md) verdict (`READY`, `REVIEW_REQUIRED`, `BLOCKED`) with its checks, evaluated runs and blocking failures. `branch`, `commit`, `environment`, `groupName` |
@@ -120,7 +120,7 @@ Over the limit, the API answers `429` with a body such as:
 | `environment` | `development`, `qa`, `staging` or `production` (default) |
 | `groupName` | Run group for the Dashboard's **Grouped** view, e.g. `"Mobile CI #42"`. Trimmed and cut to 128 characters; empty means no group |
 | `ciProvider`, `repository`, `branch`, `commitSha`, `prNumber`, `runUrl` | Git and CI details, as on the Ingest API |
-| `runName` | Name of the run, e.g. `"Android"`; matched by the release gate's required run names, and the name of a cycle from `createCycle` |
+| `runName` | Name of the run, e.g. `"Android"`; shown as the run's label in the dashboard, matched by the release gate's required run names, and the name of a cycle from `createCycle`. `agnox report upload` defaults it to the GitHub Actions job (`GITHUB_JOB`) |
 | `createCycle`, `cycleId` | Opt in to a Test Cycle, as on the Ingest API |
 
 Send one request per device or platform (for example one for Android and one for iOS), with the same `groupName`: the files of one request become one run, and the same test in two of its files counts as a retry.

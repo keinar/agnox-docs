@@ -117,7 +117,7 @@ curl -sS --fail-with-body -X POST https://api.agnox.dev/api/ci/trigger \
 | `folder` | string | No | Test folder passed to `entrypoint.sh` (default `all`) |
 | `config` | object | Yes | Run configuration |
 | `config.environment` | string | Yes | `development`, `qa`, `staging` or `production` |
-| `config.baseUrl` | string | No | Overrides the environment URL from Run Settings (injected as `BASE_URL`; must be a valid URL) |
+| `config.baseUrl` | string | No | Target URL injected as `BASE_URL` (must be a valid URL). Omitted: the project's **Run Settings** URL for `config.environment` is used (`development` → Dev, `staging` → Staging, `production` → Production). There is no fallback to another environment's URL, and `qa` has no Run Settings URL, so such a run gets no `BASE_URL` |
 | `config.envVars` | object | No | Extra environment variables for this run (string values) |
 | `ciContext` | object | Yes | Where the run comes from |
 | `ciContext.source` | string | Yes | `github`, `gitlab`, `azure`, `jenkins` or `webhook` (use `webhook` for any other CI, e.g. Bitbucket) |

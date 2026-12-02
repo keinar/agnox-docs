@@ -153,20 +153,22 @@ Each problem prints a one-line fix. Exit code `0` when nothing fails, `1` otherw
 ### `agnox runs list`
 
 ```bash
-agnox runs list [--project <id>] [--status <s>] [--limit <n>] [--json]
+agnox runs list [--project <id>] [--status <s>] [--source <s>] [--group <name>] [--limit <n>] [--json]
 ```
 
-Prints recent runs, newest first, with task id, status, start time, duration and passed/failed counts.
+Prints recent runs, newest first, with task id, name (the CI job or shard, when the run has one), status, source, start time, duration and passed/failed counts.
 
 | Option | Description |
 |---|---|
 | `--project <id>` | Project to list (default `AGNOX_PROJECT_ID`, else every project) |
 | `--status <s>` | Comma-separated filter: `PENDING`, `RUNNING`, `PASSED`, `FAILED`, `ERROR`, `UNSTABLE` |
-| `--limit <n>` | How many runs to show (the API caps this at 100) |
+| `--group <name>` | Only runs of this run group, e.g. every job of one CI workflow run (`"E2E #42"`) |
+| `--limit <n>` | How many runs to show (default 25; the API caps this at 100) |
 | `--json` | Print the API data as JSON |
 
 ```bash
 agnox runs list --status FAILED --limit 5
+agnox runs list --group "E2E #42" --status FAILED
 ```
 
 ### `agnox runs failures`
