@@ -24,6 +24,8 @@ Agnox supports two integration modes — choose the one that fits your workflow:
 
 > **Which one fits your team?** [Agnox Hosted →](../integrations/agnox-hosted) compares the two models side by side and shows how to use both together.
 
+> **Not using Playwright?** Any framework that writes **JUnit XML** or **Allure results** (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG…) reports as External CI with `agnox report upload`. See [JUnit XML & Allure Report Ingestion →](../integrations/report-ingestion).
+
 ## Official Framework SDKs
 
 For teams using the External CI path, Agnox provides **official Adapters** for each major testing framework. Installing an Adapter is a single configuration-level change — **no individual test files are modified**.
@@ -53,6 +55,15 @@ Opt-in AI features that work across your quality data, running on **your organiz
 
 ### Test Stability & Quarantine
 Every result is linked to its test case by a stable test key, so Agnox grades stability across runs, auto-quarantines genuinely flaky tests (per project, opt-in) while consistent failures stay visible as likely regressions, and lets you quarantine or release a test by hand. Reporter runs whose only failures are quarantined pass the quality gate.
+
+### Release Readiness Gate
+A deterministic **Ready**, **Review Required** or **Blocked** verdict from your latest CI runs, with the evidence behind each check. Read it on the Dashboard, set the thresholds per project, and fail a pipeline with `agnox gate check`. See [Release Readiness Gate →](../guides/release-readiness-gate).
+
+### PR Test Auditor
+`agnox audit pr` reads a pull request's diff and flags focused tests, new skips, hard waits, forced clicks and weakened assertions in Playwright and Maestro tests, offline and without an API key. See [PR Test Auditor →](../guides/pr-test-auditor).
+
+### AI Coding Agents (MCP)
+The [Agnox MCP server](../developer-tools/mcp-server) gives Claude Code, GitHub Copilot, Cursor and Windsurf 12 tools to read failures, root causes, stability and release readiness, audit their own test changes, and quarantine flaky tests. The same package ships the [`agnox` CLI](../developer-tools/cli).
 
 ### Enterprise Connectors
 Create Jira, Linear, or Monday.com issues directly from failed tests. Receive real-time Slack and MS Teams notifications. Trigger runs from GitHub Actions, GitLab CI, Azure DevOps, Bitbucket, or any CI system. Send execution payloads to any endpoint via the generic outbound webhook.
@@ -89,3 +100,4 @@ You can reopen the checklist at any time via the rocket icon at the bottom of th
 
 - [Quick Start →](./quick-start) — get your first test running in 5 minutes
 - [Installation →](./installation) — sign up and configure your account
+- [GitHub Actions & CI/CD →](../integrations/github-actions) — report runs, gate releases and audit pull requests from CI

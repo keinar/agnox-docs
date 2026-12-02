@@ -125,7 +125,7 @@ docker buildx build \
 
 1. Go to **Settings → Run Settings** and select (or create) your project.
 2. Enter the **Docker image** (e.g. `your-dockerhub-user/my-tests:latest`).
-3. Set the **environment URLs** (Development, Staging, Production) — the selected one is injected as `BASE_URL`.
+3. Set the **environment URLs** (Development, Staging, Production) — the selected one is injected as `BASE_URL`. For a **QA** run, a [schedule](../core-features/scheduling) or `agnox trigger --env qa --base-url <url>` passes the URL.
 4. Optionally set a **default test folder**.
 5. Add credentials your tests need in **Settings → Env Variables** (encrypted with AES-256-GCM; values marked **Secret** are redacted from logs).
 

@@ -113,7 +113,7 @@ This keeps pull requests from forks, whose workflows get no secrets, green. To m
 
 ## How It Works
 
-1. When Playwright starts, the reporter opens a session with Agnox. Playwright doesn't wait for this, so results of tests that start or finish first are held and sent, in order and with their original timing, as soon as the session exists. The first test of a run never shows up untitled.
+1. When Playwright starts, the reporter opens a session with Agnox in its `onBegin`. Playwright doesn't wait for this, so results of tests that start or finish first are held and sent, in order and with their original timing, as soon as the session exists. The first test of a run never shows up untitled. From v2.7.0 this ordering is built in: you don't need a wrapper reporter or a `globalSetup` step to make Playwright wait. If the session can't be created, the held results are dropped and the test run isn't delayed.
 2. While tests run, results and log lines are sent in small batches every 2 seconds — they appear live in the dashboard.
 3. Screenshots, videos and traces of failed tests are uploaded in the background.
 4. When Playwright finishes, the run is closed with its final status.
@@ -227,8 +227,11 @@ jobs:
         env:
           AGNOX_API_KEY:    ${{ secrets.AGNOX_API_KEY }}
           AGNOX_PROJECT_ID: ${{ secrets.AGNOX_PROJECT_ID }}
+          AGNOX_ENVIRONMENT: qa   # optional: development, qa, staging or production (default)
         run: npx playwright test
 ```
+
+No reporter option is needed for any of this: `apiKey`, `projectId` and `environment` come from `AGNOX_API_KEY`, `AGNOX_PROJECT_ID` and `AGNOX_ENVIRONMENT`, and the run is grouped as `E2E Tests #<run number>` with every other job and shard of the workflow run (`AGNOX_GROUP_NAME` sets another name). On a pull request from a fork the secrets are empty, so the reporter warns once and the tests still run.
 
 More CI examples: [GitHub Actions & CI/CD →](./github-actions)
 
@@ -317,6 +320,7 @@ The exported `test` is a drop-in replacement: it adds an automatic fixture that 
 
 **Your test suite never fails because of this reporter.**
 
+- If `AGNOX_API_KEY` or `AGNOX_PROJECT_ID` is missing, the reporter warns once and your tests run without reporting (fail-open). Set `strict: true` to make a missing credential an error instead. See [Missing credentials](#missing-credentials).
 - If Agnox is unreachable or your credentials are wrong, the reporter becomes a no-op after one retry.
 - A batch that fails to deliver is dropped; after two failures in a row the reporter stops sending for the rest of the run.
 - Reporter errors are never thrown to Playwright.
@@ -369,5 +373,8 @@ The package is not installed in the environment that runs Playwright. Make sure 
 - [Quick Start →](../getting-started/quick-start)
 - [Security & Data Storage →](../getting-started/security-and-data-storage)
 - [GitHub Actions & CI/CD →](./github-actions)
+- [JUnit XML & Allure Report Ingestion →](./report-ingestion) — for frameworks other than Playwright
+- [Release Readiness Gate →](../guides/release-readiness-gate) — gate a release on the runs this reporter sends
+- [PR Test Auditor →](../guides/pr-test-auditor) — catch `.only`, new skips and weakened assertions in a pull request
 - [Agnox Hosted →](./agnox-hosted)
 - [Docker Container Setup (Agnox Hosted) →](./docker-setup)

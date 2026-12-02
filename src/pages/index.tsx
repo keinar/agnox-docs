@@ -131,7 +131,7 @@ const QuickCards: QuickCard[] = [
   {
     icon: '⚙️',
     title: 'Integrations',
-    description: 'Connect Playwright, GitHub Actions, Slack, Jira, and Docker.',
+    description: 'Connect Playwright, JUnit XML and Allure reports, GitHub Actions, Slack, Jira, and Docker.',
     href: '/docs/integrations/playwright-reporter',
     color: '#6db8d6',
   },
@@ -217,6 +217,18 @@ const FeatureList: FeatureItem[] = [
     description:
       'Scan manual tests, prioritize risk, and auto-generate Playwright/Cypress framework scaffolding with Page Object Models instantly.',
   },
+  {
+    icon: '🚦',
+    title: 'Release Readiness Gate',
+    description:
+      'A deterministic Ready, Review Required or Blocked verdict from your latest CI runs, with the evidence behind every check — on the dashboard and in CI with agnox gate check.',
+  },
+  {
+    icon: '🔍',
+    title: 'PR Test Auditor',
+    description:
+      'agnox audit pr flags focused tests, new skips, hard waits and weakened assertions in a pull request diff — offline, for Playwright and Maestro, and for coding agents over MCP.',
+  },
 ];
 
 function HomepageFeatures(): ReactNode {
@@ -233,7 +245,7 @@ function HomepageFeatures(): ReactNode {
           </p>
         </div>
 
-        {/* 6-feature 3×2 grid */}
+        {/* 9-feature 3×3 grid */}
         <div className="row">
           {FeatureList.map((item) => (
             <div key={item.title} className={clsx('col col--4')} style={{ marginBottom: '1.5rem' }}>

@@ -18,7 +18,7 @@ sidebar_position: 1
 
 The package also ships the [Agnox Quality skill](#agnox-quality-skill): a ready-made workflow and set of guardrails for Claude Code, Cursor and Codex.
 
-The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. The same package also ships the [`agnox` CLI](./cli.md).
+The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check) and [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
 
 ---
 
@@ -59,7 +59,7 @@ The dashboard's **Get started in 60 seconds** card shows the same command with `
 It finishes with a summary like this:
 
 ```text
-Agnox is connected — 10 MCP tools verified.
+Agnox is connected — 12 MCP tools verified.
   Files:     .mcp.json, CLAUDE.md (no API key inside; commit them)
   Try it:    ask your agent "Why did the latest Agnox run fail, and how do I fix it?"
   Teammates: after git pull, run  npx -y @agnox/mcp-server@latest login
@@ -140,7 +140,7 @@ Commit a `.mcp.json` at the repository root. Claude Code reads it, and so do VS 
 }
 ```
 
-Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 10 tools are listed.
+Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 12 tools are listed.
 
 To add the server only for yourself instead of the repository:
 
@@ -406,7 +406,7 @@ npx -y @agnox/mcp-server@latest skill install --target all     # all three
 - Run the command again after upgrading to get the latest version. It replaces the skill in place, and in `AGENTS.md` it only touches the block between `<!-- agnox-skill:start -->` and `<!-- agnox-skill:end -->`.
 - `--dir <path>` installs into another directory, such as one package of a monorepo.
 - `skill print --target <claude|cursor|codex>` prints the skill instead of writing it.
-- Needs `@agnox/mcp-server` 2.2.0 or later through npx: earlier versions started the MCP server for `skill` and waited on stdin instead of installing.
+- `skill install --help` lists every option.
 
 The skill ships in the npm package as `skills/agnox-quality/SKILL.md`.
 

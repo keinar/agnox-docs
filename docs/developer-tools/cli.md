@@ -6,7 +6,7 @@ sidebar_position: 2
 
 # Agnox CLI
 
-`agnox` brings Agnox to your terminal and CI pipelines. Use it to list runs, print the failures of a run, trigger a run and wait for its result, upload JUnit XML or Allure results from any test framework, and export manual test cases as Playwright spec skeletons.
+`agnox` brings Agnox to your terminal and CI pipelines. Use it to list runs, print the failures of a run, trigger a run and wait for its result, upload JUnit XML or Allure results from any test framework, gate a release on the [Release Readiness Gate](../guides/release-readiness-gate.md), audit the tests in a pull request with the [PR Test Auditor](../guides/pr-test-auditor.md), and export manual test cases as Playwright spec skeletons.
 
 It ships in the same npm package as the [MCP server](./mcp-server.md), talks only to the [Public API v1](../api-reference/public-api-v1.md), and needs **Node.js 20 or later**.
 
@@ -36,7 +36,20 @@ npm install -D @agnox/mcp-server
 npx agnox --help
 ```
 
-> The package name is `@agnox/mcp-server` and the installed command is `agnox`. With `npx`, a CLI command such as `setup`, `runs` or `login` after the package name runs the CLI; with no command, the package starts the MCP server. The older form `npx -p @agnox/mcp-server agnox <command>` still works.
+> The package name is `@agnox/mcp-server` and the installed command is `agnox`. With `npx`, a CLI command such as `setup`, `runs` or `login` after the package name runs the CLI; with no command, the package starts the MCP server.
+
+### Help for one command
+
+Every command, command group and subcommand takes `--help` or `-h`:
+
+```bash
+agnox audit pr --help
+agnox gate check -h
+agnox report upload --help
+npx -y @agnox/mcp-server@latest skill install --help
+```
+
+It prints the usage line, every option with its default and the environment variable it falls back to, the exit codes and a few examples, then exits `0`. It needs no API key. A group such as `agnox report --help` lists its subcommands, and `agnox help <command>` prints the same text. When an option is not recognised, the error names the command's help, for example `Run agnox gate check --help.` Help needs `@agnox/mcp-server` 2.4.1 or later; earlier versions answered subcommand help with `Unknown option '--help'`.
 
 ## Configuration
 
@@ -92,11 +105,12 @@ Results go to stdout and diagnostics to stderr, so you can pipe `--json` output 
 | `agnox setup` | Log in, pick a project, and configure Claude Code, VS Code, Copilot CLI and Cursor for this repository |
 | `agnox doctor` | Check the key, project, MCP config files and a live MCP handshake |
 | `agnox login` | Check an API key and save it in `~/.agnox/config.json` |
-| `agnox skill install` | Install the Agnox Quality skill for Claude Code, Cursor or Codex |
+| `agnox skill install`, `agnox skill print` | Install (or print) the Agnox Quality skill for Claude Code, Cursor or Codex |
 | `agnox mcp` | Run the MCP server on stdio |
-| `agnox --help`, `agnox --version` | Usage and version |
+| `agnox --help`, `agnox --version` | Every command, and the version |
+| `agnox <command> [<subcommand>] --help` | Options, defaults, environment variables, exit codes and examples of one command (`-h` works too). See [Help for one command](#help-for-one-command) |
 
-Every command also runs through npx without installing, for example `npx -y @agnox/mcp-server@latest report upload junit.xml` or `npx -y @agnox/mcp-server@latest skill install`: the command runs and exits. Run without a command, the package starts the MCP server instead (that is how MCP clients launch it). Versions before 2.2.0 started the MCP server for `skill` and `report` and waited for input; upgrade if `npx @agnox/mcp-server skill install` seems to hang.
+Every command also runs through npx without installing, for example `npx -y @agnox/mcp-server@latest report upload junit.xml` or `npx -y @agnox/mcp-server@latest skill install`: the command runs and exits. Run without a command, the package starts the MCP server instead (that is how MCP clients launch it).
 
 ### `agnox setup`
 
@@ -132,7 +146,7 @@ Checks, in order:
 | API key | A key is found (environment, `.env` or `agnox login`) and the API accepts it |
 | Project | `--project`, `AGNOX_PROJECT_ID` or the project in `.mcp.json` is visible to the key |
 | Config files | Each of `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and `~/.copilot/mcp-config.json` that exists parses (JSONC is fine), has a valid `agnox` entry for that client's schema, and no repository file holds an API key |
-| MCP handshake | The server answers `initialize` and lists all 10 tools over stdio |
+| MCP handshake | The server answers `initialize` and lists all 12 tools over stdio |
 
 Each problem prints a one-line fix. Exit code `0` when nothing fails, `1` otherwise.
 
@@ -206,7 +220,14 @@ agnox report upload <file|dir|archive.zip>... [--format junit|allure|auto] [--pr
                     [--create-cycle | --cycle <id>] [--fail-on-failure] [--json]
 ```
 
-Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them. In GitHub Actions the run is grouped with the other jobs of the same workflow run (`--group` overrides it), and `--env` accepts `qa`.
+Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them. In GitHub Actions the run is grouped with the other jobs of the same workflow run (`--group`, else `AGNOX_GROUP_NAME`, overrides it), and `--env` (default `AGNOX_ENVIRONMENT`, else `production`) accepts `development`, `qa`, `staging` and `production`.
+
+Upload each device or platform as its own run, so Android and iOS results are counted separately and still appear as one group:
+
+```bash
+agnox report upload android/report.xml --tool maestro --run-name Android --env qa
+agnox report upload ios/report.xml --tool maestro --run-name iOS --env qa
+```
 
 ```bash
 agnox report upload target/surefire-reports --tool junit5 --branch main --commit-sha "$GIT_COMMIT"
@@ -272,7 +293,7 @@ agnox audit pr --diff-file pr.diff --format json
 | `--diff-file <path>` | Audit a unified diff file instead of reading git |
 | `--fail-on error\|warn\|never` | Lowest severity that exits `1` (default `error`) |
 | `--format text\|json\|markdown\|github` | `text` (default), the report as `json`, a `markdown` table for `$GITHUB_STEP_SUMMARY`, or `github` workflow commands for inline pull request annotations |
-| `--ignore-missing-tests` | Turn off the `missing-test-updates` rule |
+| `--ignore-missing-tests` | Turn off the `missing-test-updates` rule, for example in a repository that holds only tests |
 | `--error-on-skips` | Report new skips as errors |
 | `--project <id>` | With `AGNOX_API_KEY`: note changed test files whose tests are quarantined or unstable in Agnox (default `AGNOX_PROJECT_ID`). Informational; an unreachable Agnox never fails the audit |
 

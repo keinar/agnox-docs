@@ -156,6 +156,18 @@ const config: Config = {
               to: '/docs/integrations/playwright-reporter',
             },
             {
+              label: 'JUnit XML & Allure Ingestion',
+              to: '/docs/integrations/report-ingestion',
+            },
+            {
+              label: 'Release Readiness Gate',
+              to: '/docs/guides/release-readiness-gate',
+            },
+            {
+              label: 'PR Test Auditor',
+              to: '/docs/guides/pr-test-auditor',
+            },
+            {
               label: 'MCP Server',
               to: '/docs/developer-tools/mcp-server',
             },

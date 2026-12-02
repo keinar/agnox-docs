@@ -16,7 +16,7 @@ The execution engine is the heart of Agnox. This guide covers triggering test ru
 
 1. Click **Run Test** (top right of the dashboard).
 2. Select your **Project** — settings are pre-filled from Run Settings.
-3. Select the **Environment** (Development / Staging / Production).
+3. Select the **Environment**: one of the target URLs in **Settings → Run Settings** (Development / Staging / Production). Runs can also be recorded as **QA**: from the [Playwright reporter](../integrations/playwright-reporter) or [`agnox report upload`](../integrations/report-ingestion) (`AGNOX_ENVIRONMENT=qa` or `--env qa`), from a [schedule](./scheduling), or from `agnox trigger --env qa --base-url <url>`.
 4. *(Optional)* Override the folder path.
 5. *(Optional)* Enter a **Group Name** — use the smart combobox to select an existing group (appends to it) or type a new name to create one.
 6. Click **Start Execution**.
@@ -110,6 +110,10 @@ Both views support the full filter bar (status, environment, date range, **Searc
 
 Runs from your own CI get a group too: the [Playwright reporter](../integrations/playwright-reporter.md#run-groups) and [`agnox report upload`](../integrations/report-ingestion.md) take a `groupName` / `--group` (or `AGNOX_GROUP_NAME`), and in GitHub Actions they default to `<workflow name> #<run number>`, so every job and shard of one workflow run is grouped together.
 
+### Release readiness card
+
+The **Release readiness** card under the KPI cards shows whether the project can ship: **Ready**, **Review Required** or **Blocked**, from the latest CI and hosted runs. It follows the environment and group filters above, and its thresholds come from the project's **Release Gate Policy** in **Settings → Run Settings**. The same verdict is available in CI with `agnox gate check`, from the Public API and to coding agents through the `get_release_readiness` MCP tool. See [Release Readiness Gate →](../guides/release-readiness-gate).
+
 ### Bulk Actions
 
 Select one or more execution rows using the checkboxes. A floating **Bulk Actions** bar appears with:
@@ -192,3 +196,5 @@ For runs reported by `@agnox/playwright-reporter`, the run's final status (retur
 - [Test Cycles →](./test-cycles)
 - [Scheduling →](./scheduling)
 - [Playwright Reporter →](../integrations/playwright-reporter)
+- [JUnit XML & Allure Report Ingestion →](../integrations/report-ingestion)
+- [Release Readiness Gate →](../guides/release-readiness-gate)

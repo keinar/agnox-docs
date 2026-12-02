@@ -33,7 +33,7 @@ Agnox supports two distinct ways to run and observe your tests:
 | **CI pipeline** | Optional (trigger via Dashboard, API, or CI webhook) | Required |
 | **Best for** | Full isolation, multi-framework, scheduled runs | Teams already running Playwright in GitHub Actions, GitLab CI, or locally |
 
-> **Not sure which to choose?** Start with the **Passive Reporter** (Option C below) if you already run Playwright in a CI pipeline — it requires zero infrastructure changes. For a full comparison, and for running both models together, see [Agnox Hosted →](../integrations/agnox-hosted).
+> **Not sure which to choose?** Start with the **Passive Reporter** (Option C below) if you already run Playwright in a CI pipeline — it requires zero infrastructure changes. Not using Playwright? Upload the JUnit XML or Allure results your framework already writes (Option D below). For a full comparison, and for running both models together, see [Agnox Hosted →](../integrations/agnox-hosted).
 >
 > When you create an organization, the first admin picks **External CI**, **Agnox Hosted** or **Both (Hybrid)**, and the dashboard shows only what that choice needs. See [Execution Modes →](../core-features/execution-modes).
 >
@@ -236,10 +236,9 @@ export default defineConfig({
   reporter: [
     ['list'],
     [AgnoxReporter, {
-      apiKey:    process.env.AGNOX_API_KEY!,
-      projectId: process.env.AGNOX_PROJECT_ID!,
-      // environment: 'staging',   // optional
-      // runName: 'PR smoke tests', // optional label in Dashboard
+      // apiKey and projectId default to AGNOX_API_KEY and AGNOX_PROJECT_ID
+      // environment: 'qa',          // optional: 'development' | 'qa' | 'staging' | 'production' (default AGNOX_ENVIRONMENT, else 'production')
+      // runName: 'PR smoke tests',  // optional label in Dashboard
     }],
   ],
 });
@@ -262,7 +261,33 @@ steps:
 
 Results appear in the Dashboard under the **External CI** source filter. From v2.3.0, **screenshots, videos and traces of failed tests upload automatically** to the run's Artifacts tab (`uploadArtifacts: 'failed-only'` by default; `'all'` or `'none'` to change it; 25 MB per file, 150 MB per run).
 
-**Zero-Crash Guarantee:** If the Agnox API is unreachable or your credentials are wrong, the reporter silently becomes a no-op. Your CI pipeline will never fail because of this reporter.
+In GitHub Actions, every job and shard of one workflow run is grouped automatically as `<workflow name> #<run number>` (set `AGNOX_GROUP_NAME` for another name).
+
+**Zero-Crash Guarantee:** If `AGNOX_API_KEY` or `AGNOX_PROJECT_ID` is missing (for example on a pull request from a fork), the reporter prints one warning and your tests run without reporting; `strict: true` makes that an error instead. If the Agnox API is unreachable or your credentials are wrong, the reporter becomes a no-op. Your CI pipeline will never fail because of this reporter.
+
+---
+
+## Option D: Any Other Framework (JUnit XML or Allure)
+
+Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG, Cypress and most other tools write **JUnit XML** or **Allure results**. Upload that report as a run, no reporter or Docker image needed:
+
+```bash
+export AGNOX_API_KEY=...        # Settings → My Profile → API keys
+export AGNOX_PROJECT_ID=...
+npx -y @agnox/mcp-server@latest report upload reports/junit.xml --tool pytest --env qa
+```
+
+Upload each device or platform as its own run (for example Android and iOS, with `--run-name`). In CI, Git details and the run group are read from the pipeline. See [JUnit XML & Allure Report Ingestion →](../integrations/report-ingestion) and the [`POST /api/v1/reports`](../api-reference/public-api-v1#upload-a-report) API.
+
+---
+
+## Next: Gate Releases and Audit Pull Requests
+
+Once runs are coming in:
+
+- **[Release Readiness Gate →](../guides/release-readiness-gate)** — `READY`, `REVIEW_REQUIRED` or `BLOCKED` from your latest CI runs, on the Dashboard and in CI with `agnox gate check`.
+- **[PR Test Auditor →](../guides/pr-test-auditor)** — `agnox audit pr` flags `.only`, new skips, hard waits and weakened assertions in a pull request. No API key needed.
+- **[MCP Server →](../developer-tools/mcp-server)** — let Claude Code, Copilot or Cursor read failures and fix them: `npx -y @agnox/mcp-server@latest setup`.
 
 ---
 
@@ -289,6 +314,8 @@ Rebuild with `docker buildx build --platform linux/amd64,linux/arm64 ... --push`
 ## Next Steps
 
 - [Playwright Reporter →](../integrations/playwright-reporter) — full reporter configuration reference
+- [JUnit XML & Allure Report Ingestion →](../integrations/report-ingestion) — results from Maestro, Pytest, Selenium and any other framework
+- [GitHub Actions & CI/CD →](../integrations/github-actions) — reporter, report upload, release gate and PR audit workflows
 - [Docker Setup →](../integrations/docker-setup) — detailed container protocol
 - [AI Features →](../ai-capabilities/configuration) — enable the AI Quality Orchestrator
 - [Security & Data Storage →](./security-and-data-storage) — what is stored, where, and for how long

@@ -61,7 +61,7 @@ Using another framework, or waiting for its adapter? Any tool that writes **JUni
 <div style={{border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px', padding: '1.25rem', minWidth: '220px', flex: '1'}}>
   <img src="/img/integrations/github.svg" width="80" style={{marginBottom: '0.5rem'}} alt="GitHub Actions" />
   <h4 style={{margin: '0 0 0.4rem'}}>GitHub Actions</h4>
-  <p style={{margin: 0, fontSize: '0.9rem'}}>Trigger hosted runs or stream Playwright results from your own runners. Supports Smart PR Routing.</p>
+  <p style={{margin: 0, fontSize: '0.9rem'}}>Trigger hosted runs, stream Playwright results or upload JUnit XML / Allure reports from your own runners, gate the release and audit the tests in each pull request. Supports Smart PR Routing.</p>
   <a href="./github-actions">Configure →</a>
 </div>
 
@@ -138,6 +138,17 @@ Using another framework, or waiting for its adapter? Any tool that writes **JUni
 </div>
 
 </div>
+
+---
+
+### CI Quality Checks and AI Coding Agents
+
+These ship in the [`@agnox/mcp-server`](../developer-tools/cli.md) npm package and need no connector:
+
+- **[Release Readiness Gate →](../guides/release-readiness-gate)** — `agnox gate check` fails a pipeline when the release is `BLOCKED`.
+- **[PR Test Auditor →](../guides/pr-test-auditor)** — `agnox audit pr` annotates `.only`, new skips, hard waits and weakened assertions in a pull request.
+- **[JUnit XML & Allure Report Ingestion →](./report-ingestion)** — `agnox report upload` records results from any framework.
+- **[MCP Server →](../developer-tools/mcp-server)** — 12 tools for Claude Code, GitHub Copilot, Cursor and Windsurf.
 
 ---
 

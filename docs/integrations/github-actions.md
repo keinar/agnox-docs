@@ -6,7 +6,7 @@ sidebar_position: 2
 
 # GitHub Actions & CI/CD Integration
 
-There are two ways to connect a CI pipeline to Agnox. This guide uses GitHub Actions; the same pattern works on GitLab CI, Azure DevOps, Jenkins, Bitbucket Pipelines and any other CI system.
+There are two ways to connect a CI pipeline to Agnox. This guide uses GitHub Actions; the same pattern works on GitLab CI, Azure DevOps, Jenkins, Bitbucket Pipelines and any other CI system. Tests that aren't Playwright (Maestro, Pytest, Selenium, WebdriverIO, Jest…) report through Option A too, by [uploading their JUnit XML or Allure results](#other-frameworks-upload-junit-xml-or-allure-results).
 
 | | **Option A — External CI (Reporter)** | **Option B — Agnox Hosted Run** |
 |---|---|---|
@@ -64,6 +64,34 @@ jobs:
 Branch, commit, PR number and the job link are detected automatically. Artifacts of failed tests upload by default (`uploadArtifacts: 'failed-only'`, 25 MB per file, 150 MB per run).
 
 Every job and shard of one workflow run is grouped automatically as `<workflow name> #<run number>` (here `E2E Tests (External CI) #42`), so a sharded or multi-job pipeline appears as one group in the Dashboard's **Grouped** view. Set `AGNOX_GROUP_NAME` (or the reporter's `groupName`) to choose another name, and `AGNOX_ENVIRONMENT: qa` to label the runs with the QA environment. On a pull request from a fork, where secrets are empty, the reporter prints one warning and the tests still run.
+
+### Other frameworks: upload JUnit XML or Allure results
+
+Any tool that writes JUnit XML or Allure results reports with [`agnox report upload`](../developer-tools/cli.md#agnox-report-upload), which calls [`POST /api/v1/reports`](../api-reference/public-api-v1.md#upload-a-report). Upload each platform as its own run, so Android and iOS are counted separately, and let both join the workflow run's group:
+
+```yaml
+name: Mobile E2E
+on: [push, pull_request]
+
+jobs:
+  mobile:
+    runs-on: macos-latest
+    strategy:
+      matrix:
+        platform: [android, ios]
+    steps:
+      - uses: actions/checkout@v4
+      # ...install Maestro and start the Android emulator or iOS simulator for matrix.platform...
+      - run: maestro test flows/ --format junit --output report-${{ matrix.platform }}.xml
+      - name: Upload results to Agnox
+        if: always()   # upload failed runs too
+        run: npx -y @agnox/mcp-server@latest report upload report-${{ matrix.platform }}.xml --tool maestro --run-name ${{ matrix.platform }} --env qa
+        env:
+          AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+          AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+```
+
+Both uploads are grouped as `Mobile E2E #<run number>`, the same group the Playwright reporter uses, so a pipeline that runs Playwright in one job and Maestro in another shows as one group. `--group` (or `AGNOX_GROUP_NAME`) sets another name. Branch, commit and PR are read from the workflow. See [JUnit XML & Allure Report Ingestion →](./report-ingestion) for every option.
 
 ---
 
@@ -150,7 +178,7 @@ pr-test-audit:
         BASE_REF: ${{ github.base_ref }}
 ```
 
-The first step writes a summary table to the job page; the second adds inline annotations and fails the job on errors. See [PR Test Auditor →](../guides/pr-test-auditor) for the rules, suppression comments and exit codes.
+The first step writes a summary table to the job page; the second adds inline annotations and fails the job on errors. `--head HEAD` compares the pull request's commits with its base branch, and `fetch-depth: 0` gives the job that history. In a repository that holds only tests, add `--ignore-missing-tests`. See [PR Test Auditor →](../guides/pr-test-auditor) for the rules, Maestro flows, suppression comments and exit codes.
 
 ---
 
@@ -169,6 +197,8 @@ https://api.agnox.dev/api/webhooks/ci/pr?token=<organizationId>&projectId=<proje
 ## Related
 
 - [Native Playwright Reporter →](./playwright-reporter)
+- [JUnit XML & Allure Report Ingestion →](./report-ingestion)
+- [Agnox CLI →](../developer-tools/cli)
 - [Docker Container Setup →](./docker-setup)
 - [Smart PR Routing →](../ai-capabilities/pr-routing)
 - [Release Readiness Gate →](../guides/release-readiness-gate)

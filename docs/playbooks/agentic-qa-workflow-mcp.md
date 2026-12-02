@@ -46,7 +46,7 @@ claude mcp add agnox \
   -- npx -y @agnox/mcp-server
 ```
 
-For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes ten tools:
+For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes twelve tools:
 
 | Tool | Used for |
 |---|---|
@@ -56,6 +56,8 @@ For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the
 | `get_rca_analysis` | Root cause analysis of one failed test, classified as product regression, broken test, flaky, environment or test data, with the evidence |
 | `get_stability_timeline` | Daily pass rate and the commits around each drop |
 | `get_area_quality_history` | Risk history of a file, folder or feature before you change it |
+| `get_release_readiness` | Whether the project can ship: `READY`, `REVIEW_REQUIRED` or `BLOCKED` from the latest CI runs, with the checks behind it ([Release Readiness Gate](../guides/release-readiness-gate.md)) |
+| `audit_pr_tests` | Audit the tests in the agent's own diff (`.only`, new skips, hard waits, forced clicks, weakened assertions) before it opens a pull request ([PR Test Auditor](../guides/pr-test-auditor.md)) |
 | `list_failure_clusters` | Group failures by signature to tell one systemic cause from many bugs |
 | `get_flaky_and_quarantined_tests` | Suspected regressions, tests graded D/F, and tests already quarantined, each labelled with a `kind` |
 | `toggle_test_quarantine` | Quarantine or release a test |

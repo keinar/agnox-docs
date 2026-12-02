@@ -20,10 +20,12 @@ The gate is **deterministic**: no AI is involved, and the same runs and policy a
 
 You can read the verdict in four places:
 
-- the **Release readiness** card on the Executions dashboard;
-- `agnox gate check` in your CI pipeline;
-- the Public API (`GET /api/v1/projects/{projectId}/release-readiness`);
-- the `get_release_readiness` MCP tool for coding agents.
+- the **Release readiness** card on the Executions dashboard ([Dashboard](#dashboard));
+- `agnox gate check` in your CI pipeline ([CI](#ci-agnox-gate-check));
+- the Public API, `GET /api/v1/projects/{projectId}/release-readiness` ([Public API](#public-api));
+- the `get_release_readiness` MCP tool for coding agents ([MCP](#mcp-get_release_readiness)).
+
+The thresholds come from the project's [policy](#policy), set in **Settings → Run Settings → Release Gate Policy**.
 
 ---
 
@@ -103,7 +105,7 @@ The **Release readiness** card sits under the KPI cards on the **Executions** pa
 
 ## CI: `agnox gate check`
 
-`agnox gate check` ships in [`@agnox/mcp-server`](../developer-tools/cli.md) 2.3.0 and later.
+`agnox gate check` ships in [`@agnox/mcp-server`](../developer-tools/cli.md#agnox-gate-check) 2.3.0 and later; `agnox gate check --help` prints every option, its exit codes and examples (2.4.1 and later).
 
 ```bash
 npx -y @agnox/mcp-server@latest gate check [--project <id>] [--branch <name>] [--commit <sha>] \
@@ -222,3 +224,13 @@ Coding agents connected through the [Agnox MCP server](../developer-tools/mcp-se
 The first line of the result is a summary built from counts only, such as `Release readiness BLOCKED: 1 failed check, 0 warnings, 1 blocking failure across 3 runs`. Everything else is under `untrusted_data`, as with every Agnox tool. The [Agnox Quality skill](../developer-tools/mcp-server.md#agnox-quality-skill) tells agents to report a blocking failure with its evidence. Agents must never quarantine, skip or weaken a test to turn the verdict green.
 
 Ask your assistant, for example: *"Is this branch ready to release? What's blocking it?"*
+
+---
+
+## Related
+
+- [GitHub Actions & CI/CD →](../integrations/github-actions.md#gate-the-release)
+- [JUnit XML & Allure Report Ingestion →](../integrations/report-ingestion.md): gate on Maestro, Pytest or any other framework's runs
+- [PR Test Auditor →](./pr-test-auditor.md): check the tests in a pull request before they reach the gate
+- [Public API v1 →](../api-reference/public-api-v1.md#release-readiness)
+- [MCP Server →](../developer-tools/mcp-server.md#tools)

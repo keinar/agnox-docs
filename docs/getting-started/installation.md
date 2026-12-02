@@ -46,7 +46,7 @@ Before running tests, configure a project in **Settings → Run Settings**.
 
 ### Environment URLs
 
-Define base URLs for each environment (Development, Staging, Production). These are injected into your test container as `BASE_URL` at runtime.
+Define base URLs for each environment (Development, Staging, Production). These are injected into your test container as `BASE_URL` at runtime. A hosted run in the **QA** environment takes its URL from its [schedule](../core-features/scheduling) or from `agnox trigger --env qa --base-url <url>`; runs from your own CI are labelled QA with `AGNOX_ENVIRONMENT=qa` or `agnox report upload --env qa`.
 
 ---
 

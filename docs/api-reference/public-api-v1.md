@@ -120,7 +120,10 @@ Over the limit, the API answers `429` with a body such as:
 | `environment` | `development`, `qa`, `staging` or `production` (default) |
 | `groupName` | Run group for the Dashboard's **Grouped** view, e.g. `"Mobile CI #42"`. Trimmed and cut to 128 characters; empty means no group |
 | `ciProvider`, `repository`, `branch`, `commitSha`, `prNumber`, `runUrl` | Git and CI details, as on the Ingest API |
-| `createCycle`, `cycleId`, `runName` | Opt in to a Test Cycle, as on the Ingest API |
+| `runName` | Name of the run, e.g. `"Android"`; matched by the release gate's required run names, and the name of a cycle from `createCycle` |
+| `createCycle`, `cycleId` | Opt in to a Test Cycle, as on the Ingest API |
+
+Send one request per device or platform (for example one for Android and one for iOS), with the same `groupName`: the files of one request become one run, and the same test in two of its files counts as a retry.
 
 The response carries the run's `taskId` and `status`, a `summary` (`total`, `passed`, `failed`, `skipped`, `flaky`, `attempts`, `durationMs`), `quarantineBypassed` and any `warnings`. A report that cannot be read is answered with a `400` whose `error` names the file (and the line, for XML), and nothing is recorded. A report whose results would take more than 14 MB once stored (thousands of long failures) is refused with `LIMIT_EXCEEDED`: split it into several uploads. Refused with `EXTERNAL_CI_DISABLED` while External CI is off, and counted against the monthly external run quota. See [JUnit XML & Allure Report Ingestion](../integrations/report-ingestion.md) for how each report field is mapped.
 
@@ -177,7 +180,7 @@ It reads stored data only: no AI tokens, no writes. Lists are capped at 20.
 
 ### Release readiness
 
-`GET /api/v1/projects/{projectId}/release-readiness` returns a deterministic `verdict` (`READY`, `REVIEW_REQUIRED` or `BLOCKED`), a `summary`, the `checks` (each with `id`, `status` `pass`/`warn`/`fail`, `summary` and `evidence` of run ids, test keys and counts), the evaluated `runs`, `blockingFailures`, `quarantinedFailures` and a `dashboardUrl`. Local runs never count. Without `commit` or `groupName`, the latest run's group (or commit) is evaluated. The thresholds come from the project's policy (`GET`/`PATCH …/release-readiness/policy`). See [Release Readiness Gate](../guides/release-readiness-gate.md).
+`GET /api/v1/projects/{projectId}/release-readiness` returns a deterministic `verdict` (`READY`, `REVIEW_REQUIRED` or `BLOCKED`), a `summary`, the `checks` (each with `id`, `status` `pass`/`warn`/`fail`, `summary` and `evidence` of run ids, test keys and counts), the evaluated `runs`, `blockingFailures`, `quarantinedFailures` and a `dashboardUrl`. Local runs never count. Without `commit` or `groupName`, the latest run's group (or commit) is evaluated. The thresholds come from the project's policy (`GET`/`PATCH …/release-readiness/policy`), the same policy as **Settings → Run Settings → Release Gate Policy**. In CI, [`agnox gate check`](../developer-tools/cli.md#agnox-gate-check) calls this endpoint; coding agents use the [`get_release_readiness`](../developer-tools/mcp-server.md#tools) MCP tool. See [Release Readiness Gate](../guides/release-readiness-gate.md).
 
 ### Run summary
 

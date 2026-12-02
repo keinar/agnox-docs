@@ -100,9 +100,11 @@ git diff main... > pr.diff && npx -y @agnox/mcp-server@latest audit pr --diff-fi
 | `--diff-file <path>` | Audit a unified diff file instead of reading git. |
 | `--fail-on error\|warn\|never` | The lowest severity that exits `1`. Default `error`. |
 | `--format text\|json\|markdown\|github` | `text` (default); the whole report as `json`; a `markdown` summary table for `$GITHUB_STEP_SUMMARY` or a pull request comment; `github` workflow commands that become inline annotations on the pull request. |
-| `--ignore-missing-tests` | Turn off `missing-test-updates`. |
+| `--ignore-missing-tests` | Turn off `missing-test-updates`, for example in a repository that holds only tests (the source they test lives elsewhere). |
 | `--error-on-skips` | Report `no-new-skips` as an error. |
 | `--project <id>` | Agnox project for the [Agnox context](#agnox-context) (default `AGNOX_PROJECT_ID`). |
+
+`agnox audit pr --help` prints these options with their defaults, the rules, the suppression syntax, the exit codes and examples (`@agnox/mcp-server` 2.4.1 and later).
 
 Exit codes:
 
@@ -206,5 +208,6 @@ The assistant calls `audit_pr_tests`, fixes each finding (replaces the sleep wit
 
 - [Release Readiness Gate](./release-readiness-gate.md): after merging, decide whether the release can ship from the test runs.
 - [CLI](../developer-tools/cli.md#agnox-audit-pr)
-- [MCP server](../developer-tools/mcp-server.md)
+- [MCP server](../developer-tools/mcp-server.md#tools)
 - [GitHub Actions](../integrations/github-actions.md#audit-the-tests-in-a-pull-request)
+- [Agentic QA workflow with MCP](../playbooks/agentic-qa-workflow-mcp.md): where the audit fits in a coding agent's loop

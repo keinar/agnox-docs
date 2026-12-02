@@ -54,7 +54,7 @@ The format is detected from the files. Pass `--format junit` or `--format allure
 | `--env <env>` | `development`, `qa`, `staging` or `production` (default). Default `AGNOX_ENVIRONMENT` when set |
 | `--group <name>` | Run group for the Dashboard's **Grouped** view. Default `AGNOX_GROUP_NAME`, else in GitHub Actions `<workflow name> #<run number>`, so every job of one pipeline (for example an Android and an iOS job) is grouped together. Not set automatically with `--local` or `--no-ci-detect`; `--group ""` turns it off. |
 | `--local` | Record a Local run: kept out of pass rate, stability and flaky detection, and sent without CI details |
-| `--run-name <name>` | Name of the Test Cycle created with `--create-cycle` |
+| `--run-name <name>` | Name of the run, for example `Android` or `iOS`; the [Release Readiness Gate](../guides/release-readiness-gate.md)'s required run names match it. Also names the Test Cycle created with `--create-cycle` |
 | `--create-cycle` / `--cycle <id>` | Create a Test Cycle for the run, or add the run to an existing one |
 | `--fail-on-failure` | Exit with code `2` when the run failed |
 | `--json` | Print the API result as JSON |
@@ -86,6 +86,28 @@ The format is detected from the files. Pass `--format junit` or `--format allure
     AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
     AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
 ```
+
+**Android and iOS (or any set of devices).** Upload each platform as its own run, with its own `--run-name`, so its tests are counted separately; uploading both reports together would merge the same flow into retries of one test. In GitHub Actions both runs join the workflow run's group without `--group`:
+
+```yaml
+- name: Upload Android results
+  if: always()
+  run: npx -y @agnox/mcp-server@latest report upload android/report.xml --tool maestro --run-name Android --env qa
+  env:
+    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+
+- name: Upload iOS results
+  if: always()
+  run: npx -y @agnox/mcp-server@latest report upload ios/report.xml --tool maestro --run-name iOS --env qa
+  env:
+    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+```
+
+To gate a release on these runs, follow them with [`agnox gate check --group "${{ github.workflow }} #${{ github.run_number }}"`](../guides/release-readiness-gate.md). More workflows: [GitHub Actions & CI/CD](./github-actions.md#other-frameworks-upload-junit-xml-or-allure-results).
+
+Outside GitHub Actions, pass the same `--group` to every upload of one pipeline, for example `--group "Mobile $CI_PIPELINE_ID"` on GitLab CI.
 
 ### GitLab CI
 
@@ -212,3 +234,13 @@ EOF
 ```
 
 The run is recorded at upload time: it ends when the upload arrives and starts as long before as the report's tests took (at most 24 hours). Uploading an old report does not back-date the run to the day it originally ran.
+
+---
+
+## Related
+
+- [Agnox CLI →](../developer-tools/cli.md#agnox-report-upload) (`agnox report upload --help` lists every option)
+- [Public API v1: upload a report →](../api-reference/public-api-v1.md#upload-a-report)
+- [GitHub Actions & CI/CD →](./github-actions.md)
+- [Release Readiness Gate →](../guides/release-readiness-gate.md)
+- [Native Playwright Reporter →](./playwright-reporter.md)
