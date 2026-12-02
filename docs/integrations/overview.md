@@ -97,7 +97,7 @@ Using another framework, or waiting for its adapter? Any tool that writes **JUni
 <div style={{border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px', padding: '1.25rem', minWidth: '220px', flex: '1'}}>
   <img src="/img/integrations/monday.svg" width="80" style={{marginBottom: '0.5rem'}} alt="Monday.com" />
   <h4 style={{margin: '0 0 0.4rem'}}>Monday.com</h4>
-  <p style={{margin: 0, fontSize: '0.9rem'}}>Create Monday items and post execution updates on your boards automatically after every run.</p>
+  <p style={{margin: 0, fontSize: '0.9rem'}}>Create Monday.com board items from failed runs on demand, with the run report posted as an update on the item.</p>
   <a href="./monday">Configure →</a>
 </div>
 
@@ -112,14 +112,14 @@ Using another framework, or waiting for its adapter? Any tool that writes **JUni
 <div style={{border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px', padding: '1.25rem', minWidth: '220px', flex: '1'}}>
   <img src="/img/integrations/slack.svg" width="80" style={{marginBottom: '0.5rem'}} alt="Slack" />
   <h4 style={{margin: '0 0 0.4rem'}}>Slack</h4>
-  <p style={{margin: 0, fontSize: '0.9rem'}}>Rich Slack messages with AI analysis snippets and direct links to the Investigation Hub.</p>
+  <p style={{margin: 0, fontSize: '0.9rem'}}>Slack messages for every finished run (hosted, reporter or JUnit/Allure) with the run name, environment, results, the first failure and a link to the Investigation Hub.</p>
   <a href="./slack">Configure →</a>
 </div>
 
 <div style={{border: '1px solid var(--ifm-color-emphasis-300)', borderRadius: '8px', padding: '1.25rem', minWidth: '220px', flex: '1'}}>
   <img src="/img/integrations/teams.svg" width="80" style={{marginBottom: '0.5rem'}} alt="Microsoft Teams" />
   <h4 style={{margin: '0 0 0.4rem'}}>Microsoft Teams</h4>
-  <p style={{margin: 0, fontSize: '0.9rem'}}>Post colour-coded MessageCard notifications to any Teams channel using an Incoming Webhook URL. Supports per-status toggles and AI analysis snippets.</p>
+  <p style={{margin: 0, fontSize: '0.9rem'}}>Post Adaptive Cards to a Teams channel through a Workflows webhook, with per-status toggles, run name, environment, results and the first failure.</p>
   <a href="./ms-teams">Configure →</a>
 </div>
 
