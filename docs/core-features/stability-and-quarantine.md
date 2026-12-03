@@ -40,9 +40,20 @@ Each quarantined test shows:
 
 This list holds tests graded **C, D or F**, plus every test marked **Likely regression** (it has failed several runs in a row), even while its overall grade is still good. Likely regressions are listed first.
 
-#### On-demand flaky test analysis
+### Inspect a test
 
-Click **Analyze** on a row to have AI explain why that test is unstable. Agnox combines:
+Click **Inspect** on a test in either list to open it in a drawer, without leaving the Stability page. The address includes the open test, so you can refresh or share it. The drawer needs no AI and is available to every role. It shows:
+
+- **Quarantine & ownership:** whether the quarantine is *Active* or *Expired* (or the test is *Not Quarantined*), the progress to auto-release, the expiry date, and the reason, owner and ticket. Admins and Developers can quarantine or un-quarantine the test, extend the TTL and edit these details; everyone else sees them read-only.
+- **Last 20 runs:** each finished CI or hosted run as *Passed*, *Flaky / Retry*, *Failed* or *Skipped*, with its time, branch and duration, and the browser when the uploaded report names it. Each run links to its details.
+- **Latest failure:** the error and failure signature of the most recent failed or flaky run that recorded one, with a copy button.
+- **Linked to recent runs:** Jira, Linear and Monday.com issues linked to those runs. An issue belongs to the whole run, so it may be about another test. With a tracker connected, Admins and Developers can report the latest failing run from here.
+
+**View in Test Cases** opens the test case record.
+
+### On-demand flaky test analysis
+
+Click **Analyze** on a row of the **Flaky & Failing Tests** list to have AI explain why that test is unstable. Agnox combines:
 
 - the test's recent pass/fail history, including runs that passed only after a retry and the distinct errors it hit;
 - with GitHub connected, the test's code and the **last 3 commits that changed its file**, each with that file's patch, capped at **6,000 characters** (about 1,500 tokens).
@@ -64,6 +75,17 @@ The result lists concrete causes, the evidence for each, and suggested fixes. Wh
 
 ---
 
+## Base Branches
+
+**Settings → Run Settings → Base Branches** lists the project's primary branches, for example `next` or `develop`. The default is `main` and `master`.
+
+- Runs on these branches are the baseline for stability and auto-quarantine: a test that is flaky there can be quarantined automatically. Failures confined to any other single branch are treated as a [pull request regression](#flakiness-only-trigger).
+- Your list **replaces** the default, so include `main` if it is still a primary branch.
+- Separate names with commas: up to 20 names of up to 100 characters each. Names must match exactly; patterns such as `release/*` aren't supported. Leave the field empty to go back to the default.
+- Only Admins can change it. A change applies from each test's next run.
+
+---
+
 ## Safe Auto-Quarantine
 
 Quarantine keeps a test running and reporting, but its failures stop failing the run. **Safe Auto-Quarantine** applies this automatically, only to tests that are genuinely flaky. **It never hides a regression.**
@@ -81,7 +103,7 @@ After each run, Agnox looks at the test's **last 10 runs** (retries collapsed in
 
 Example: `PASS → FAIL → PASS → FAIL` is quarantined.
 
-If the failures all happened on a single feature branch while the main branch (or scheduled runs) stayed green, the test is treated as a probable pull request regression and is not quarantined.
+If the failures all happened on a single feature branch while the project's [base branches](#base-branches) (and scheduled runs) stayed green, the test is treated as a probable pull request regression and is not quarantined.
 
 ### Regression protection
 
@@ -118,7 +140,7 @@ Every quarantine records:
 | Reason code | `auto_flaky_oscillation`, `auto_flaky_retry` or `manual` |
 | Quarantined by | The user, or `auto-quarantine` for the engine |
 | Reason note | Free text. A person's note, or the engine's evidence (for example *"flipped between pass and fail 3 times in the last 4 runs"*) |
-| Owner, ticket | Who follows up (`auto-quarantine` for the engine), and an optional ticket link. Both can be changed through the quarantine governance API. |
+| Owner, ticket | Who follows up (`auto-quarantine` for the engine), and an optional ticket link. Both can be changed in the [Inspect drawer](#inspect-a-test). |
 | TTL | Expiry date: 7 days by default (a project can default to 14 or 30 through the project settings API). Extend it to 7, 14 or 30 days from the row's actions. An expired quarantine is flagged *Expired* and **stops hiding the test's failures**: they fail runs and the Release Readiness Gate again until you extend it. |
 
 Every quarantine and release, whether automatic or manual, is written to the test case's **history**.
