@@ -269,20 +269,54 @@ Store or update the Monday.com API token, board ID, and optional group ID.
 
 ---
 
+## GET `/api/integrations/monday/form-metadata`
+
+Fields for the per-item form of the Create Item modal: the writable columns and groups of the organization's **saved** board, plus the saved defaults. Always uses the saved board ID and encrypted token; nothing in the request can change them.
+
+**Auth:** Admin, Developer (the roles that may create items)
+
+### Response (200 OK)
+
+```json
+{
+  "success": true,
+  "data": {
+    "boardId": "12345678",
+    "boardName": "QA Board",
+    "columns": [
+      { "id": "status", "title": "Status", "type": "status", "writable": true, "labels": [{ "id": "1", "label": "Bug" }] },
+      { "id": "text_env", "title": "Environment", "type": "text", "writable": true }
+    ],
+    "groups": [{ "id": "topics", "title": "Bugs" }],
+    "defaultGroupId": "topics",
+    "defaultColumnValues": { "status": { "label": "Bug" } }
+  }
+}
+```
+
+`404` when the integration is not configured or disabled. Admins can preview any board (including read-only columns) with `POST /api/integrations/monday/board-metadata`.
+
+---
+
 ## POST `/api/monday/items`
 
 Create a Monday.com board item from an execution.
 
-**Auth:** All roles (JWT required)
+**Auth:** Admin, Developer
 
 ### Request Body
 
 ```json
 {
-  "taskId": "execution-task-id",
-  "title": "Login test fails on staging"
+  "executionId": "execution-task-id",
+  "title": "Login test fails on staging",
+  "description": "Markdown description, posted as an update",
+  "groupId": "new_group12345",
+  "columnValues": { "status": { "label": "Regression" }, "text_env": null }
 }
 ```
+
+`groupId` and `columnValues` are optional. `columnValues` is merged over the saved default column values (its keys win; `null` drops a default for this item) and follows the same rules (JSON object keyed by column ID, 16 KB at most after merging).
 
 ### Response (201 Created)
 
@@ -290,13 +324,13 @@ Create a Monday.com board item from an execution.
 {
   "success": true,
   "data": {
-    "itemId": "987654321",
-    "itemUrl": "https://myteam.monday.com/boards/12345678/pulses/987654321"
+    "id": "987654321",
+    "url": "https://myteam.monday.com/boards/12345678/pulses/987654321"
   }
 }
 ```
 
-The `itemId` and `itemUrl` are linked to the execution and shown in its details.
+`url` is the workspace link to the item; it is omitted when Monday.com returns none and the account slug cannot be read. `warning` is added when the item was created but its description could not be posted. The item ID and URL are linked to the execution and shown in its details.
 
 ---
 
