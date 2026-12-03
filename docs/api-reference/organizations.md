@@ -288,11 +288,14 @@ Fields for the per-item form of the Create Item modal: the writable columns and 
       { "id": "text_env", "title": "Environment", "type": "text", "writable": true }
     ],
     "groups": [{ "id": "topics", "title": "Bugs" }],
+    "assignees": [{ "id": 123, "name": "Dana Levi", "kind": "person", "email": "dana@example.com" }],
     "defaultGroupId": "topics",
     "defaultColumnValues": { "status": { "label": "Bug" } }
   }
 }
 ```
+
+`assignees` are the people and teams for `people` columns; empty when the board has no such column or the token may not list them.
 
 `404` when the integration is not configured or disabled. Admins can preview any board (including read-only columns) with `POST /api/integrations/monday/board-metadata`.
 

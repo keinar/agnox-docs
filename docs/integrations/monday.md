@@ -22,6 +22,8 @@ Connect Agnox to Monday.com to create board items from failed runs (hosted, Play
 | **Mandatory columns** | Optional default column values sent with every new item, for boards with required columns or validation rules |
 | **Visual column builder** | After **Load Board Columns**, pick the default group by name and set default column values with type-aware controls — no JSON or IDs to copy |
 | **Per-item fields** | The Create Item modal shows the group and the default columns, pre-filled and editable for each item, and can add any other writable column |
+| **People picker** | Set `people` columns such as Owner by searching for a person or team by name |
+| **Stale link clean-up** | Linked items that were deleted or archived on Monday.com are marked, and any item can be unlinked from the run |
 | **Actionable errors** | When Monday.com rejects an item (`DATA_VALIDATIONS_ERROR`), the message names each failing column and rule |
 
 ---
@@ -97,9 +99,16 @@ With the board loaded, **Default column values** shows one row per default colum
 | `text` / `long_text` | Text input / text area | `"Reported by Agnox"` |
 | `numbers` | Number input | `"5"` |
 | `checkbox` | Toggle | `{"checked": "true"}` |
-| Other writable types (`date`, `people`, `email`, `link`, …) | Raw value: JSON or text | as typed (JSON is parsed) |
+| `people` | [People picker](#people-columns): search by name or email, pick any number of people and teams | `{"personsAndTeams": [{"id": 123, "kind": "person"}]}` |
+| Other writable types (`date`, `email`, `link`, …) | Raw value: JSON or text | as typed (JSON is parsed) |
 
 **Advanced JSON** (collapsed once the builder is available) holds the same values as JSON. The two are always in sync: edits in the builder rewrite the JSON, and JSON you type or paste updates the builder. If the JSON is invalid, the builder asks you to fix it first. Click **Save Configuration** to store the values.
+
+### People columns
+
+For a `people` column (for example Owner), the settings builder and the Create Item modal list the board's subscribers, the account's users and its teams. If the API token may not read one of these lists, the others are still offered. If none can be read, the column takes the raw JSON value instead and a note says so.
+
+In JSON, `kind` is `person` or `team` and `id` is the numeric Monday.com ID. `{"personsAndTeams": []}` sets nobody. Malformed entries are rejected when saving and when creating an item.
 
 ---
 
@@ -138,6 +147,15 @@ Dropdowns with many options are searched inline, so the modal stays compact. The
 
 The fields come from `GET /api/integrations/monday/form-metadata`, which anyone who can create items (Admin and Developer roles) may call. It always uses the organization's **saved** board and token — never a board ID or token from the request — and returns only writable columns, the groups and the saved defaults. If it cannot be loaded (Monday.com unreachable, integration changed), the modal shows a short note and falls back to item name + description; the saved group and defaults still apply.
 
+## Linked items
+
+When a run already has Monday.com items, the modal lists them first. For Admins and Developers it also checks their current state on Monday.com:
+
+- **Deleted**: the item was deleted, or the API token can no longer see it. **Open** is disabled.
+- **Archived**: the item was archived. **Open** still works.
+
+Click **Unlink** to remove an item from the run. This only removes the link in Agnox; the item on Monday.com is not changed. If the state cannot be checked, the links are shown without badges.
+
 ## What Gets Created
 
 Agnox calls the Monday.com GraphQL API (`https://api.monday.com/v2`) with:
@@ -163,6 +181,15 @@ The link is the `url` that `create_item` returns, which points at your workspace
 |-------|-------------|
 | `groupId` | *(Optional)* Group for this item; empty or omitted uses the saved group. Letters, numbers, `_` and `-` only |
 | `columnValues` | *(Optional)* Object keyed by column ID, merged over the saved defaults (these keys win; `null` removes a default for this item). Same rules as the defaults: a JSON object, 16 KB at most (also after merging), column-ID keys, no `$`, `.` or prototype keys; control characters are stripped |
+
+### API: linked items
+
+Both endpoints require the Admin or Developer role.
+
+| Endpoint | Description |
+|----------|-------------|
+| `POST /api/integrations/monday/items-status` | Body `{ "itemIds": ["123"] }`, 1 to 50 numeric IDs. `data` maps each ID to `active`, `archived`, `deleted` or `unknown` (Monday.com could not answer) |
+| `DELETE /api/executions/:taskId/monday-items/:itemId` | Removes the link from the run and returns the remaining `mondayItems` |
 
 ---
 
