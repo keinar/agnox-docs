@@ -43,7 +43,7 @@ The gate then picks the release candidate:
    - otherwise, when it carries a commit, **every run of that commit** is evaluated;
    - otherwise the anchor run alone is evaluated.
 
-Each test counts **once, with its latest outcome** across the evaluated runs. A re-run of a failed job in the same workflow run, which lands in the same group, therefore replaces the earlier failure. Every shard of a sharded suite counts.
+Each test counts **once, with its latest outcome** across the evaluated runs. A re-run of a failed job in the same workflow run, which lands in the same group, therefore replaces the earlier failure. A test that ran in several browsers (Playwright projects) counts as failed when its latest outcome in **any** of them is a failure. Every shard of a sharded suite counts.
 
 :::tip Gate on one workflow run
 In GitHub Actions, the reporter and `agnox report upload` group every job of a workflow run as `<workflow name> #<run number>`. Pass the same group to the gate (`--group "${{ github.workflow }} #${{ github.run_number }}"`) to evaluate exactly the runs of the current pipeline.
@@ -64,7 +64,7 @@ In GitHub Actions, the reporter and `agnox report upload` group every job of a w
 The verdict is **Blocked** when any check fails, **Review Required** when none fails but at least one warns, and **Ready** otherwise.
 
 :::warning Quarantine is not a bypass for regressions
-A test is treated as quarantined when the run flagged it, or when its test case is quarantined now. A quarantined test whose test case is a **suspected regression** (`regressionSuspected` or `branchRegressionSuspected`) **still blocks** and is marked `regressionSuspected: true`. A consistent failure is a likely product bug, not a flake.
+A test is treated as quarantined when the run flagged it, or when its test case is quarantined now. A quarantine whose TTL has passed doesn't count. A quarantined test whose test case is a **suspected regression** (`regressionSuspected` or `branchRegressionSuspected`) **still blocks** and is marked `regressionSuspected: true`. A consistent failure is a likely product bug, not a flake.
 :::
 
 ---

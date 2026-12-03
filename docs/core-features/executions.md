@@ -175,12 +175,13 @@ AI analysis can be disabled per-organization in **Settings → Features**.
 - Manual quarantines are never lifted automatically. After a manual release, only runs that happen afterwards count toward auto-quarantine.
 
 ### Auto-Release
-With **Auto-release stabilized tests** turned on in **Settings → Run Settings**, an automatically quarantined test is released after a configurable number of **consecutive passes** (default **3**, range 1–20). Any failure resets the count.
+With **Auto-release stabilized tests** turned on in **Settings → Run Settings**, an automatically quarantined test is released after a configurable number of **consecutive passes** (default **3**, range 1–20). Only passes on the first attempt count: a failure, or a pass that needed a retry, resets the count.
 
 ### Quality Gate Bypass
 For runs reported by `@agnox/playwright-reporter`, the run's final status (returned by `POST /api/ingest/teardown`) applies a smart quality gate:
-- A **FAILED** run is reported as **PASSED** only when **every** failed, timed-out or skipped result belongs to a quarantined test **and** the server is certain it received every result (no lost event batch, result counts match the reporter's totals).
+- A **FAILED** run is reported as **PASSED** only when at least one test failed and **every** failed test is in an active quarantine (skipped tests and tests that passed on retry don't matter) **and** the server is certain it received every result (no lost event batch, result counts match the reporter's totals).
 - A run that failed outside of tests (setup/teardown, no failed test) is never turned green.
+- A quarantine whose TTL has passed no longer hides failures. Extend it, or release the test.
 - Likely regressions are never auto-quarantined, so they keep failing the gate.
 
 > **Note:** Auto-Quarantine must be enabled in **Settings → Run Settings** for each project. Manual quarantine works regardless of that setting.

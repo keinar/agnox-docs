@@ -16,7 +16,7 @@ Analyze a test group's execution history to detect flaky tests and receive actio
 
 ## How It Works
 
-1. Navigate to **Stability** in the sidebar (visible when `flakinessDetective` is enabled).
+1. Navigate to **Stability** in the sidebar.
 2. Select a **group name** from the dropdown.
 3. Click **Analyze Stability**.
 4. Review the results:

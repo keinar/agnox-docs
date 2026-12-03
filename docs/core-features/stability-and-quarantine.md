@@ -7,7 +7,7 @@ description: The Stability page's pass-rate timeline and commit markers, on-dema
 
 # Stability & Safe Auto-Quarantine
 
-The **Stability** page shows how healthy your suite is over time: which tests are flaky, which are quarantined, and which have started failing outright. Open it from **Stability** in the sidebar (shown when the `flakinessDetective` feature is enabled).
+The **Stability** page shows how healthy your suite is over time: which tests are flaky, which are quarantined, and which have started failing outright. Open it from **Stability** in the sidebar. It needs no AI; the `flakinessDetective` feature only adds the AI analysis.
 
 Every result is linked to its test case by a **stable test key** (spec file path + test title path). Hosted runs and the Playwright reporter use the same key, and health is tracked **per project**. Local runs (`source: "local"`) never count toward stability, flakiness or quarantine.
 
@@ -104,7 +104,7 @@ People can still quarantine a protected test manually. The test then shows a **P
 With **Auto-release stabilized tests** turned on (**Settings → Run Settings**, off by default), an automatically quarantined test is released after a number of **consecutive passes**:
 
 - Set the number in **Consecutive passes to release**: default **3**, range **1–20**.
-- **Any failure resets the count.**
+- **Only passes on the first attempt count:** a failure, or a pass that needed a retry, resets the count.
 - **Manual quarantines are never released automatically.** A person decides when the fix is in.
 
 With auto-release off, the count is still tracked, and the test shows **Ready to Restore** once it reaches the threshold so you can restore it in one click.
@@ -119,7 +119,7 @@ Every quarantine records:
 | Quarantined by | The user, or `auto-quarantine` for the engine |
 | Reason note | Free text. A person's note, or the engine's evidence (for example *"flipped between pass and fail 3 times in the last 4 runs"*) |
 | Owner, ticket | Who follows up (`auto-quarantine` for the engine), and an optional ticket link. Both can be changed through the quarantine governance API. |
-| TTL | Expiry date: 7 days by default (a project can default to 14 or 30 through the project settings API). Extend it to 7, 14 or 30 days from the row's actions. An expired quarantine is flagged *Expired* for follow-up, but it isn't lifted automatically. |
+| TTL | Expiry date: 7 days by default (a project can default to 14 or 30 through the project settings API). Extend it to 7, 14 or 30 days from the row's actions. An expired quarantine is flagged *Expired* and **stops hiding the test's failures**: they fail runs and the Release Readiness Gate again until you extend it. |
 
 Every quarantine and release, whether automatic or manual, is written to the test case's **history**.
 
@@ -131,7 +131,7 @@ After a **manual release**, only runs that happen afterwards count toward auto-q
 
 - **Agnox Hosted runs:** failures of quarantined tests don't fail the run.
 - **External CI runs** reported by `@agnox/playwright-reporter`: the final status returned by `POST /api/ingest/teardown` turns a **FAILED** run **PASSED** only when:
-  - **every** failed, timed-out or skipped result belongs to a quarantined test, **and**
+  - at least one test failed and **every** failed test is in an active quarantine (skipped tests and tests that passed on retry don't matter), **and**
   - the server is certain it received every result (no lost event batch, and result counts match the reporter's totals).
 - A run that failed outside of tests (setup or teardown, with no failed test) is never turned green.
 

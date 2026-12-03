@@ -41,7 +41,7 @@ All AI features are **off by default** (opt-in model). Enable them individually 
 |---------|-------------|--------------|
 | Root Cause Analysis | `rootCauseAnalysis` | Execution drawer (failed runs), Failure Clusters on the Stability page |
 | Auto-Bug Generator | `autoBugGeneration` | Investigation Hub drawer |
-| Flakiness Detective | `flakinessDetective` | Stability page (sidebar) |
+| Flakiness Detective | `flakinessDetective` | AI analysis on the Stability page (the page itself is always available) |
 | Smart Test Optimizer | `testOptimizer` | Bulk Actions bar in Test Cases |
 | Smart PR Routing | `prRouting` | Run Settings toggle |
 | Quality Chatbot | `qualityChatbot` | Ask AI (sidebar) |

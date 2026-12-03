@@ -52,6 +52,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Ask AI** answers questions about test cycles (pass rates, items by status or folder), test case folders, severity, tags, stability grades and individual test results. When a question finds no data, the answer says what was searched instead of reporting zero.
 
 ### Fixed
+- **Release Readiness Gate: a failure in one browser always blocks.** When a test ran in several browsers, the last result reported decided, so a Chromium failure followed by a Firefox pass could read as **Ready**. Hosted runs also kept only the first browser's result; they now keep the worst.
+- **Quarantine applies consistently.** A reported run whose only failures are quarantined now passes even when it also has skipped tests or tests that passed on retry, and hosted runs follow the same rule. A quarantine past its TTL no longer hides failures, in runs or in the Release Readiness Gate: extend it to keep it active. Only passes on the first attempt count toward auto-release.
+- **Pull request regressions in reported runs are no longer auto-quarantined as flaky.** The branch of External CI runs was not read.
+- **The Stability page is always available.** It no longer needs the Flakiness & Stability Detective feature, which now only adds the AI analysis.
 - **"Get started in 60 seconds" flashed on refresh** of the Executions page while the session and the runs were still loading. It now shows only once loading has settled on a project with no runs.
 - **Terminal tab clipped and did not scroll.** The first log lines could sit under the **Terminal | Tests** tab bar and long logs were cut off. The terminal now fills the drawer below the tab bar and scrolls both ways; auto-scroll moves only the terminal.
 - **Garbled `[2m` / `[31m` codes in test errors.** Playwright's ANSI colour codes are removed from error messages and call logs by the reporter (v2.7.1), on ingestion and report upload, in MCP answers and in the dashboard, so runs stored earlier read cleanly too. Failure signatures are unchanged.
