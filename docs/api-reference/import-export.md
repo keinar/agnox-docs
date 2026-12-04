@@ -10,7 +10,7 @@ Move test cases between Agnox, spreadsheets, other test management tools and you
 
 > **Migrating from Qase, TestRail, Xray or Zephyr?** Start with the step-by-step [Migrate & Export Test Cases](../core-features/migrate-test-cases.md) guide. This page is the field-level reference.
 
-In the dashboard, open **Test Cases**: **Export** offers every format below for the selected rows, else the open folder, else the whole project. **Import** (admins and developers) previews a file before anything is written.
+In the dashboard, open **Test Cases**: **Export** offers every format below for the selected rows, else the open folder, else the whole project. **Import** (admins, developers and manual testers) previews a file before anything is written.
 
 ## Export
 
@@ -40,7 +40,8 @@ At most 5 000 cases per export; narrow by folder or selection beyond that.
   "content": "<file content as text>",
   "filename": "testrail-export.csv",
   "dryRun": true,
-  "duplicateStrategy": "skip",
+  "duplicateStrategy": "update",
+  "syncFolders": false,
   "targetFolderId": "optional folder to import under"
 }
 ```
@@ -69,23 +70,43 @@ XML exports are not supported: export CSV from TestRail or Zephyr, or JSON from 
 
 ```json
 {
-  "format": "testrail", "total": 4, "toCreate": 3, "duplicates": 0, "invalid": 1,
+  "format": "testrail", "total": 4, "toCreate": 3, "toUpdate": 0, "unchanged": 0, "skipped": 0, "duplicates": 0, "invalid": 1,
   "foldersToCreate": ["Login", "Login / Happy Path", "Account"],
   "errors": [{ "row": 4, "message": "Title is missing" }],
   "warnings": [],
+  "missingFromFile": { "count": 1, "sample": [{ "tcId": "AG-TC-9", "title": "Old checkout", "externalId": "C9" }] },
   "preview": [{ "title": "Valid login", "folderPath": ["Login", "Happy Path"], "steps": [] }],
-  "created": 3, "createdFolders": 3
+  "created": 3, "updated": 0, "createdFolders": 3
 }
 ```
 
-`created` and `createdFolders` are present only on a real import.
+`created`, `updated` and `createdFolders` are present only on a real import. `skipped` counts valid rows that were left out; in `update` mode `warnings` gives the reason for each. `missingFromFile` lists test cases imported earlier from the same source whose ID is not in this file. It is information only: an import never deletes a test case.
 
 ### Rules
 
-- A case is a **duplicate** when the project already has a case with the same title in the same folder. `duplicateStrategy: "skip"` (default) leaves it out; `"create"` imports it again.
+- A case is a **duplicate** when the project already has a case with the same title in the same folder. `duplicateStrategy: "skip"` (default) leaves it out; `"create"` imports it again; `"update"` updates it in place (see below).
 - Folders are created top-down. An existing folder with the same parent and name is reused. A `/` in a folder name becomes `-`.
-- Cases get consecutive `AG-TC-N` numbers in file order, type MANUAL, and `importSource { format, externalId, importedAt }`.
+- Cases get consecutive `AG-TC-N` numbers in file order, type MANUAL, and `importSource { format, source, externalId, sourceProject, importedAt }`.
 - A row without a title is reported with its row number and skipped; the rest of the file is imported.
+
+### Update existing
+
+`duplicateStrategy: "update"` works with every format. Each row is matched inside the project, in this order:
+
+1. **AG-TC key**, for Agnox exports.
+2. **ID in the source system**: the Qase `id`, TestRail `Case ID` or `ID`, Xray `Issue Key` or `Key`, Zephyr Scale `Key`, or the `external_id`, `externalId` or `id` column of another CSV. A `project_code` or `project key` column, when present, keeps equal IDs of two source projects apart.
+3. **Folder and title**, when exactly one test case has them. The test case then gets the row's source ID, so later renames and moves still match.
+
+A row with no match is created. A row that could mean more than one test case is skipped with a warning.
+
+| | Fields |
+|---|---|
+| Updated when they differ | title, description, preconditions, steps, severity, tags, test type |
+| Never changed | AG-TC key, automated or manual, linked test and spec file, stability, quarantine, cycle history, comments |
+
+A field the file has no column for keeps its value, and so does the severity when the cell is empty or unknown. The steps of a test case created from a test run follow the code, not the file. Test cases stay in their Agnox folder unless `syncFolders` is `true`. Every update is recorded in the test case's history.
+
+**IDs must mean the same thing in every import.** If two spreadsheets number their rows 1, 2, 3…, or two Qase projects are exported without a project code, import them into separate Agnox projects. The preview warns about each title that would change because of an ID match.
 
 ### Limits
 

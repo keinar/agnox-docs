@@ -18,18 +18,28 @@ This page is the step-by-step guide. For every field, limit and error code, see 
 2. **Preview** the file in Agnox. The preview is a dry run: it shows the detected format, how many cases and folders it will create, duplicates, and any row errors. Nothing is written yet.
 3. **Import.** Agnox recreates your folder tree, gives each case an `AG-TC-N` id, and records where it came from (`importSource`: format, original id, import time).
 
-Who can do it: **Admins and Developers** can import. Every role can export.
+Who can do it: **Admins, Developers and Manual Testers** can import. Every role can export.
 
 ## Import from the dashboard
 
 1. Open **Test Cases** and select the project.
 2. Click **Import**. The **Import test cases** dialog opens.
 3. Choose your file. Leave **Format** on **Detect automatically**, or pick one: *TestRail CSV*, *Qase JSON or CSV*, *Xray CSV*, *Zephyr Scale CSV*, *Other CSV (Title, Steps, …)*, *Agnox JSON* or *Agnox CSV*.
-4. Choose what happens to cases that already exist with the same title in the same folder: **Skip them** (recommended for re-runs) or **Import them again**.
+4. Choose what happens to **test cases that already exist**: **Skip existing**, **Update existing** (recommended when you import an updated export) or **Create duplicates**.
 5. Click **Preview** and review the counts, the folders to be created, the first cases, and any row errors.
 6. Click **Import**.
 
-A row without a title is reported with its row number and skipped, and the rest of the file is still imported. Fix the reported rows and import the file again with **Skip them**, so only the missing cases are added.
+A row without a title is reported with its row number and skipped, and the rest of the file is still imported. Fix the reported rows and import the file again with **Skip existing**, so only the missing cases are added.
+
+### Importing an updated export
+
+Choose **Update existing** to keep a suite in sync with Qase, TestRail, Xray, Zephyr Scale, a CSV or an Agnox export. Test cases are matched by their original ID, so a case that was renamed or moved in your tool is updated, not duplicated.
+
+- Only content changes: title, description, preconditions, steps, severity, tags and test type. `AUTOMATED` status, `AG-TC` keys, quarantine, comments and run history are kept.
+- Test cases stay in their Agnox folder. Check **Sync folder moves** to follow the folders in the file.
+- Cases that are no longer in the file are listed in the preview and kept in Agnox.
+
+The matching rules are in the [Import and export reference](../api-reference/import-export.md#update-existing).
 
 ---
 
@@ -53,7 +63,7 @@ Export a CSV from the test suite or project. Both layouts are supported:
 | Steps / expected results | `Steps (Step)` + `Steps (Expected Result)`, or `Steps` + `Expected Result` |
 | Severity | `Priority` |
 | Tags | `Refs` or `References` |
-| Original id | `ID` |
+| Original id | `Case ID` or `ID` |
 
 Detected by: a `Section` or `Section Hierarchy` column.
 
@@ -87,7 +97,7 @@ Export the tests to CSV with one row per step.
 | Steps / expected results | `Action` (or `Step`) + `Expected Result` |
 | Severity | `Priority` |
 | Tags | `Labels` |
-| Original id | `Issue Key` or `TCID` |
+| Original id | `Issue Key`, `Key` or `TCID` |
 
 Detected by: an `Issue Key` or `Test Type` column, together with `Summary`.
 
@@ -120,6 +130,7 @@ Save the sheet as CSV with a header row. Only a title column is required. Column
 | Expected result | `expected`, `expected_result`, `expected result` |
 | Severity | `priority`, `severity` |
 | Tags | `tags`, `labels` (separated by `;` or `,`) |
+| Original id | `external_id`, `externalId`, `id` |
 
 ```csv
 Title,Folder,Steps,Expected,Priority,Tags

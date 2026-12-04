@@ -6,6 +6,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Import: Update existing.** Import an updated export from Qase, TestRail, Xray, Zephyr Scale, CSV or Agnox again without creating duplicates. Test cases are matched by their original ID, so renames and moves are followed. `AG-TC` keys, `AUTOMATED` status, quarantine, comments and run history are kept, and the preview lists what will be created, updated, skipped or is no longer in the file.
 - **Automation Planner v2: no AI key needed.** The planner ranks manual test cases from your own data (severity, manual runs and failures in test cycles, type, written steps) and shows the score and the reasons. Select test cases to get an **Automation Brief** with a prompt to copy into Claude Code, Cursor or Codex. The test repository is detected from your CI runs. The AI strategy document is now optional.
 - **MCP: automate manual test cases (`@agnox/mcp-server` v2.5.0).** `list_automation_candidates` ranks the manual test cases of a project, and `get_automation_brief` returns what an agent needs to automate them. The same data is at `/api/v1/automation-planner`.
 - **Test case keys in Playwright tags and annotations (`@agnox/playwright-reporter` v2.8.0).** `{ tag: '@AG-TC-12' }` links a test to its test case, like the key in its title.
