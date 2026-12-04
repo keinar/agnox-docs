@@ -27,7 +27,7 @@ The AI Quality Orchestrator is a suite of opt-in AI features powered by **your o
 | **Flakiness Detective** | Scores test stability and diagnoses flaky tests | [Flakiness Detective →](./flakiness-detective) |
 | **Smart PR Routing** | Runs only the tests affected by a PR | [Smart PR Routing →](./pr-routing) |
 | **Spec-to-Test** | Turns a requirements document into test cases | [Spec-to-Test →](./spec-to-test) |
-| **Automation Planner** | Prioritizes manual tests and generates an automation strategy | [Automation Planner →](./automation-planner) |
+| **Automation Planner** | Ranks manual tests for automation and builds a brief for your coding agent (no AI key needed); optional AI strategy | [Automation Planner →](./automation-planner) |
 | **Smart Test Optimizer** | Deduplicates and improves manual test cases | [Test Optimizer →](./test-optimizer) |
 | **Quality Chatbot** | Answers questions about your test data in plain language | [Quality Chatbot →](./chatbot) |
 
@@ -35,7 +35,7 @@ The AI Quality Orchestrator is a suite of opt-in AI features powered by **your o
 
 ## Enabling AI Features
 
-All AI features are **off by default** (opt-in model). Enable them individually in **Settings → Features** under the "AI Features" section. A feature is usable only when its flag is on **and** the organization has an API key for its active provider; Settings → Features shows an "AI features are inactive" notice while no key is configured.
+All AI features are **off by default** (opt-in model). Enable them individually in **Settings → Features** under the "AI Features" section. Apart from the Automation Planner, which needs no key, a feature is usable only when its flag is on **and** the organization has an API key for its active provider; Settings → Features shows an "AI features are inactive" notice while no key is configured.
 
 | Feature | Feature Flag | Where to Use |
 |---------|-------------|--------------|
@@ -57,7 +57,7 @@ AI features use **your own provider API key (Bring Your Own Key)**. Settings →
 1. Go to **Settings → AI Models**.
 2. In the **Bring Your Own Key** table, paste the API key for your provider (Google Gemini, OpenAI or Anthropic) and click **Save Key**. Each row shows **"Configured"** (green) or **"Not configured"**.
    - If the active provider has no key yet, saving a key for another provider **switches the active provider to it**, so one step enables AI.
-   - AI entry points (Ask AI, Automation Planner, drawer AI actions, AI test generation, stability analysis) appear immediately — no reload needed.
+   - AI entry points (Ask AI, drawer AI actions, AI test generation, stability analysis) appear immediately — no reload needed.
 3. Optionally choose the **AI Provider** and a model per **tier**:
    - **Fast** — PR test routing, log triage, chat queries
    - **Balanced** — failure analysis, flaky-test diagnosis, test generation
@@ -111,7 +111,7 @@ Several AI features use a **Dual-Agent pipeline** to deliver high-quality, hallu
 
 Features using this pattern: **Root Cause Analysis**, **Auto-Bug Generator**, **Smart Test Optimizer**, **Spec-to-Test Generation** (4-stage pipeline).
 
-The **Automation Planner** uses a different two-stage architecture: Stage 1 sends only metadata (titles, suites, tags) for risk stratification; Stage 2 sends full step data only for the tests the user explicitly selected. This bounds token cost regardless of corpus size.
+The **Automation Planner** ranks test cases and builds briefs without AI. Only its optional AI strategy calls your provider, with the test cases you selected.
 
 ---
 

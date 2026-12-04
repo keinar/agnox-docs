@@ -13,11 +13,11 @@ Coding agents such as Claude Code, Cursor and Windsurf can now write, run and fi
 
 The workflow below gives the agent that context from two directions:
 
-- **Before coding**, the [Automation Planner](../ai-capabilities/automation-planner.md) produces an **Agent Implementation Prompt**: the selected manual cases, your product spec and your repository conventions, written as instructions for a coding agent.
+- **Before coding**, the [Automation Planner](../ai-capabilities/automation-planner.md) ranks your manual cases and produces an **Automation Brief**: the selected cases with their steps and history, written as instructions for a coding agent.
 - **While coding and after every run**, [`@agnox/mcp-server`](../developer-tools/mcp-server.md) lets the agent read failures, clusters and flaky tests from Agnox, and write back quarantine decisions and new test cases.
 
 ```text
- Manual cases ──► Automation Planner ──► Agent Implementation Prompt
+ Manual cases ──► Automation Planner ──► Automation Brief
                                                  │
                                                  ▼
                      ┌──────────── Coding agent in your IDE ────────────┐
@@ -46,7 +46,7 @@ claude mcp add agnox \
   -- npx -y @agnox/mcp-server
 ```
 
-For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes twelve tools:
+For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes 14 tools:
 
 | Tool | Used for |
 |---|---|
@@ -61,7 +61,9 @@ For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the
 | `list_failure_clusters` | Group failures by signature to tell one systemic cause from many bugs |
 | `get_flaky_and_quarantined_tests` | Suspected regressions, tests graded D/F, and tests already quarantined, each labelled with a `kind` |
 | `toggle_test_quarantine` | Quarantine or release a test |
-| `sync_test_cases` | Register automated specs as Agnox test cases |
+| `list_automation_candidates` | Manual test cases worth automating next, ranked |
+| `get_automation_brief` | Steps, history and naming rule to automate the chosen cases |
+| `sync_test_cases` | Register automated specs as Agnox test cases, and promote the manual cases they name |
 
 **Agnox Quality skill.** Install the workflow and guardrails this playbook describes, so the agent follows them without being reminded:
 
@@ -77,24 +79,24 @@ npx -y @agnox/mcp-server@latest skill install --target all   # Claude Code, Curs
 
 ### Plan
 
-1. In **Automation Planner**, scan the project and select the manual cases to automate. Risk ranking puts revenue paths and authentication first.
-2. Click **Generate Plan**. Before generating, open the context panel:
-   - **Product Spec & Requirements Context** — upload a `.md`, `.txt` or `.json` PRD, or paste user stories and acceptance criteria. Expected results that the manual steps leave vague are taken from here.
-   - **Repository & Architecture Context** — the repository (`owner/repo`), base URL, auth fixture, Page Objects folder and any folder or fixture conventions. If the project has a GitHub integration (or the repository is public), **Read from GitHub** pulls the top-level tree and `playwright.config` so the plan matches the real layout.
-3. Open the **Agent Implementation Prompt** tab and click **Copy Prompt for Claude Code / Cursor**.
+Open the **Automation Planner**. Manual cases are ranked by severity, manual runs, failures and how well they are written. Select the ones to automate, click **View Automation Brief**, then **Copy Prompt for IDE Agent**. No AI key is needed.
+
+Or stay in the IDE and ask:
+
+> "Which manual tests should we automate next? Automate the top two."
+
+The agent calls `list_automation_candidates`, then `get_automation_brief`.
 
 ### Implement
 
-Paste the prompt into Claude Code, Cursor or Windsurf at the root of the test repository. It tells the agent to:
+Run the agent at the root of the test repository. The prompt tells it to:
 
-1. **Inspect first** — read `playwright.config`, the fixtures, Page Objects, auth helpers and a few existing specs, and reuse them instead of creating a parallel structure.
-2. **Implement each case** as one test titled `<test case key>: <title>`, wrapping every manual step in `await test.step('<step>', async () => { ... })` with the expected result as an assertion inside the step.
-3. **Verify locally**, running the new specs three times (`--repeat-each=3`) without weakening assertions or adding fixed waits.
-4. **Link back** by calling `sync_test_cases` with the file and title path of every new test.
+1. **Inspect first**: read the test configuration, fixtures, Page Objects and existing tests, and reuse them.
+2. **Implement each case** as one test titled `<test case key>: <title>`, with a named step per manual step and an assertion per expected result.
+3. **Verify locally** until the tests pass three times in a row, without weakening assertions or adding fixed waits.
+4. **Link back** with `sync_test_cases`. Agnox turns each manual case into the automated one and keeps its history. Without MCP, the next CI run does the same.
 
-The **Playwright .spec.ts Scaffolds** tab holds a starting point for each file if you prefer to review code before handing over to the agent, and **Automation Strategy & ROI** explains the order and the reasoning.
-
-Product spec text and repository files are passed to the planner model as reference data inside delimited blocks, never as instructions, and the spec itself is not stored with the plan.
+With an AI key, **Generate AI strategy** also writes a longer document with spec scaffolds, from your product spec and repository.
 
 ### Review
 

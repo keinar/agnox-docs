@@ -59,7 +59,7 @@ The dashboard's **Get started in 60 seconds** card shows the same command with `
 It finishes with a summary like this:
 
 ```text
-Agnox is connected — 12 MCP tools verified.
+Agnox is connected — 14 MCP tools verified.
   Files:     .mcp.json, CLAUDE.md (no API key inside; commit them)
   Try it:    ask your agent "Why did the latest Agnox run fail, and how do I fix it?"
   Teammates: after git pull, run  npx -y @agnox/mcp-server@latest login
@@ -140,7 +140,7 @@ Commit a `.mcp.json` at the repository root. Claude Code reads it, and so do VS 
 }
 ```
 
-Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 12 tools are listed.
+Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 14 tools are listed.
 
 To add the server only for yourself instead of the repository:
 
@@ -281,7 +281,9 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | `audit_pr_tests` | Read (local) | The [PR Test Auditor](../guides/pr-test-auditor.md): deterministic checks of the tests in a diff before a pull request is opened. Reads the local git repository (default `origin/main` to the working tree, untracked files included) or a `diffText`, and returns findings (`no-only-tests`, `no-new-skips`, `no-hard-waits`, `no-force-click`, `weakened-assertions`, `missing-test-updates`, `invalid-suppression`) with file, line and snippet, plus a `PASS`/`WARN`/`FAIL` verdict. Works without an API key; with one, notes changed test files whose tests are quarantined, unstable or suspected regressions. No AI tokens. | `baseRef?`, `headRef?`, `staged?`, `diffText?`, `cwd?`, `projectId?`, `failOn?` (`error`, `warn`, `never`), `ignoreMissingTests?`, `skipsAsErrors?` |
 | `get_flaky_and_quarantined_tests` | Read | Tests that need attention, each with a `kind`: `suspected_regression` (a likely product bug, never a flake), `quarantined` or `unstable` (grade D or F). Includes the Safe Auto-Quarantine metadata: `quarantineReasonCode`, `protectedTagsMatched`, and `consecutivePassesSinceQuarantine` toward `autoReleasePassThreshold`. | `projectId?` (required if `AGNOX_PROJECT_ID` is not set) |
 | `toggle_test_quarantine` | Write | Quarantine a test (its failures stop failing the run) or release it. Address it by `testCaseId`, or by `testKey` from `get_execution_failures`. By key, the test case is created if it doesn't exist yet. | `quarantined` (required), `testCaseId?` (id or `AG-TC-12`), `testKey?`, `projectId?`, `title?` (needed when creating), `file?` |
-| `sync_test_cases` | Write | Register automated tests found in the code as Agnox test cases, so they can be tracked and quarantined before their first run. Idempotent. | `tests` (required, at most 500): `[{ file, titlePath }]`, `projectId?` |
+| `list_automation_candidates` | Read | Manual test cases worth automating next, best first, with score, priority, reasons and manual run and failure counts. No AI tokens. | `projectId?`, `folder?`, `minPriority?`, `limit?` (1–20, default 10) |
+| `get_automation_brief` | Read | What is needed to automate the chosen test cases: steps, preconditions, history, repository and how to name the tests. Call it after `list_automation_candidates`. No AI tokens. | `caseKeys` or `testCaseIds` (at most 20), `projectId?` |
+| `sync_test_cases` | Write | Register automated tests found in the code as Agnox test cases, so they can be tracked and quarantined before their first run. A title that starts with a manual test case key (`AG-TC-12: …`) turns that case into the automated one. Idempotent. | `tests` (required, at most 500): `[{ file, titlePath }]`, `projectId?` |
 
 Write tools need a Developer or Admin key. With a Viewer key they return a readable permission error. `get_rca_analysis` is marked as not read-only because it may spend your organization's AI tokens and saves the diagnosis on the run; it never deletes anything.
 
@@ -377,7 +379,13 @@ The assistant reads your spec files and calls `sync_test_cases`:
 }
 ```
 
-The result counts `created`, `alreadyLinked` and `skipped`. Calling it again is safe.
+The result counts `created`, `promoted`, `alreadyLinked` and `skipped`. Calling it again is safe.
+
+### Automate your manual test cases
+
+> *"Which manual tests should we automate next? Automate the top two."*
+
+The assistant calls `list_automation_candidates`, then `get_automation_brief` with the keys it chose, and writes the tests in your repository. Each title starts with its test case key, so Agnox turns the manual case into the automated one instead of adding a duplicate. See [Automation Planner](../ai-capabilities/automation-planner.md).
 
 ---
 

@@ -63,7 +63,7 @@ A deterministic **Ready**, **Review Required** or **Blocked** verdict from your 
 `agnox audit pr` reads a pull request's diff and flags focused tests, new skips, hard waits, forced clicks and weakened assertions in Playwright and Maestro tests, offline and without an API key. See [PR Test Auditor →](../guides/pr-test-auditor).
 
 ### AI Coding Agents (MCP)
-The [Agnox MCP server](../developer-tools/mcp-server) gives Claude Code, GitHub Copilot, Cursor and Windsurf 12 tools to read failures, root causes, stability and release readiness, audit their own test changes, and quarantine flaky tests. The same package ships the [`agnox` CLI](../developer-tools/cli).
+The [Agnox MCP server](../developer-tools/mcp-server) gives Claude Code, GitHub Copilot, Cursor and Windsurf 14 tools to read failures, root causes, stability and release readiness, audit their own test changes, and quarantine flaky tests. The same package ships the [`agnox` CLI](../developer-tools/cli).
 
 ### Enterprise Connectors
 Create Jira, Linear, or Monday.com issues directly from failed tests. Receive real-time Slack and MS Teams notifications. Trigger runs from GitHub Actions, GitLab CI, Azure DevOps, Bitbucket, or any CI system. Send execution payloads to any endpoint via the generic outbound webhook.

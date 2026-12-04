@@ -216,7 +216,7 @@ test.describe("Checkout", () => {
 
 ### Close the loop
 
-After you implement a skeleton, register it as an automated test case, so Agnox tracks its stability and you can quarantine it:
+After you implement a skeleton, link it to Agnox, so its stability is tracked and you can quarantine it. Keep the `AG-TC-…` key in the test title: the manual test case then becomes the automated one. A `test.fixme()` skeleton changes nothing.
 
 - run it once with the [Playwright reporter](../integrations/playwright-reporter.md), or
 - ask your assistant to call `sync_test_cases` through the [MCP server](../developer-tools/mcp-server.md), or call `POST /api/v1/test-cases/sync` directly.

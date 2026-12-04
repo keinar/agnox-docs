@@ -92,6 +92,8 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/test-cases/{id}` | One test case with steps. `id` is an id or a tcId such as `AG-TC-12` |
 | POST | `/api/v1/test-cases/quarantine` | Quarantine or release a test, by `testCaseId` or by `projectId` + `testKey` |
 | POST | `/api/v1/test-cases/sync` | Register automated tests from code as test cases |
+| GET | `/api/v1/automation-planner/candidates` | Manual test cases ranked for automation. `projectId` (required), `folder`, `minPriority`, `limit` |
+| POST | `/api/v1/automation-planner/brief` | Steps, history and naming rule to automate manual test cases |
 | POST | `/api/v1/test-cases/export` | Export test cases as files (`{ files: [{ path, content }] }`) |
 | POST | `/api/v1/test-cases/import` | Import test cases from a file (see [Import and export](./import-export.md)) |
 | GET | `/api/v1/test-cycles` | Test cycles, newest first. Filter: `projectId` |
@@ -231,7 +233,13 @@ curl -X POST -H "x-api-key: $AGNOX_API_KEY" -H "content-type: application/json" 
 
 ### Sync test cases from code
 
-`POST /api/v1/test-cases/sync` with `{ projectId, tests: [{ file, titlePath }] }` (at most 500) computes each test's key and makes sure an automated test case exists for it. An unlinked automated case with the same title is adopted before a new one is created. The response counts `received`, `created`, `alreadyLinked` and `skipped` (entries whose key cannot be computed).
+`POST /api/v1/test-cases/sync` with `{ projectId, tests: [{ file, titlePath }] }` (at most 500) computes each test's key and makes sure an automated test case exists for it. A title that names a manual test case by its key (`AG-TC-12: Sign in`) turns that case into the automated one; so does an exact, unambiguous title match. The response counts `received`, `created`, `promoted` (manual cases that became automated), `alreadyLinked` and `skipped` (entries whose key cannot be computed).
+
+### Automation Planner
+
+`GET /api/v1/automation-planner/candidates?projectId=…` returns `candidates`, best first, each with `caseKey`, `score` (0–100), `priority`, `reasons`, `manualRunCount`, `manualFailureCount`, `lastManualRunAt`, `stepCount` and `hasPreconditions`. `minPriority` is the lowest priority to return: `CRITICAL`, `HIGH`, `MEDIUM` or `LOW`.
+
+`POST /api/v1/automation-planner/brief` with `{ projectId, caseKeys, testCaseIds }` (at most 30 test cases, either list is enough) returns each case with its ordered `steps`, plus `repository`, `taggingRule` and a ready `agentPrompt`. Cases that are missing or already automated are listed in `unavailable`. Viewer keys can call both, and neither uses AI. See [Automation Planner](../ai-capabilities/automation-planner.md).
 
 ## Tools built on this API
 

@@ -6,145 +6,85 @@ sidebar_position: 7
 
 # Automation Planner
 
-The **Automation Planner** (Phase 6 of the AI Quality Orchestrator) bridges the gap between manual QA work and automation engineering. It analyses your existing manual test case library, assigns risk-based priority scores, and generates an **Agent Implementation Prompt** for coding agents such as Claude Code and Cursor, Playwright spec scaffolds, and an automation strategy — grounded in your product spec and repository conventions.
+The **Automation Planner** shows which manual test cases to automate next, and gives your coding agent everything it needs to do it. Ranking and briefs are computed from your own test data: **no AI key is needed**.
 
-**Feature flag:** `aiFeatures.automationPlanner` — toggle in **Settings → Features → AI Features**.
-
----
-
-## How It Works
-
-The planner runs in two stages to control LLM token cost and prevent context-window overflow:
-
-```
-Stage 1 — Metadata Scan (fast, cheap)
-  POST /api/ai/automation-planner/discover
-  ↓ Sends only titles, suites, tags — ~2k tokens for 200 tests
-  ↓ LLM assigns CRITICAL / HIGH / MEDIUM / LOW risk per suite and per test
-  ↓ Returns grouped tree with LLM rationale
-
-        ↓ User selects up to 30 tests ↓
-
-Stage 2 — Deep Dive (on demand, for selected tests only)
-  POST /api/ai/automation-planner/plan
-  ↓ Fetches full step data ONLY for selected tests (+ optional product spec and repo context)
-  ↓ LLM generates the strategy and spec scaffolds; Agnox builds the agent prompt
-  ↓ Saved to your plan history for future retrieval
-```
+**Feature flag:** `aiFeatures.automationPlanner`. Turn it on in **Settings → Features → AI Features**, with or without an AI key.
 
 ---
 
-## User Flow
+## From manual case to automated test
 
-### 1. Select a Project and Scan
-
-Open **Automation Planner** from the sidebar (Wand2 icon). Select a project from the dropdown and click **Scan Manual Tests**.
-
-Use the **Filters** toggle to narrow the scan to a specific suite or tag before scanning — useful for large test libraries where you only want to plan one area at a time.
-
-### 2. Review the Risk Tree
-
-After scanning, tests are displayed grouped by suite. Each group and each individual test shows a **risk badge**:
-
-| Badge | Colour | Meaning |
-|-------|--------|---------|
-| `CRITICAL` | Red | Authentication, payments, core user journeys |
-| `HIGH` | Orange | Key workflows with significant failure impact |
-| `MEDIUM` | Yellow | Secondary workflows, settings, conditional UI |
-| `LOW` | Blue | Cosmetic states, empty states, low business impact |
-
-A one-sentence LLM rationale is shown for each suite group.
-
-### 3. Select Tests and Add Context
-
-Check the tests you want to automate (up to 30). A sticky bottom bar appears showing the selection count. Click **Generate Plan** to open the plan dialog.
-
-Choose your **framework** (Playwright, Cypress, Pytest, Vitest, Jest, WebdriverIO) and **design pattern** (Page Object, Screenplay, Fixture, Fluent, Data-Driven). Then, optionally, give the planner context in two collapsible sections:
-
-**Product Spec & Requirements Context**
-- Upload a spec file (`.md`, `.txt` or `.json`) or paste product requirements, user stories or acceptance criteria (up to 30,000 characters).
-- The planner uses it to fill in expected results that the manual steps leave vague, and to name things the way the product does.
-- The spec text is sent to the model for this plan only. It is **not** saved with the plan.
-
-**Repository & Architecture Context**
-- **Repository** — `owner/repo` or a GitHub URL.
-- **Base URL**, **Auth fixture** (e.g. `loggedInPage` or a storageState file), **Page Objects folder**, and free-text **folder & fixture conventions**.
-- **Read from GitHub** shows the repository's top-level tree and its `playwright.config` without an AI call. Tick **Include … when generating** to send that snapshot with the plan. Agnox uses the GitHub integration's token when the organization has one, and GitHub's public API otherwise; private repositories need the integration.
-- The repository fields are remembered per project in your browser.
-
-Product spec text and repository files are passed to the model as reference data in delimited blocks, never as instructions.
-
-### 4. Use the Output
-
-Click **Generate Plan**. The LLM performs a deep dive on the full step data for your selected tests only, and the result opens in three tabs:
-
-**🤖 Agent Implementation Prompt (Claude Code / Cursor)** — the primary output. A complete, copy-ready prompt for a coding agent working in your test repository. It tells the agent to:
-
-1. inspect the repository's existing Playwright config, fixtures and Page Objects first, and reuse them;
-2. implement each selected case as one test titled `<test case key>: <title>`, following your conventions and the product spec;
-3. wrap every manual step in `await test.step('<step>', async () => { ... })`, so [`@agnox/playwright-reporter`](../integrations/playwright-reporter.md) reports step-level progress back to Agnox;
-4. run the new specs locally (three repeats) and fix them without weakening assertions;
-5. call the [Agnox MCP](../developer-tools/mcp-server.md) tool `sync_test_cases` (the JSON payload is included) to link the new specs to the catalog.
-
-Click **Copy Prompt for Claude Code / Cursor** and paste it into Claude Code, Cursor or Windsurf at the root of your test repository.
-
-**📄 Playwright .spec.ts Scaffolds** — one code scaffold per spec file, with **Copy** and **Download** buttons.
-
-**📊 Automation Strategy & ROI** — executive summary, risk breakdown and execution order, environment and architecture recommendations, a coverage map and implementation notes.
-
-**Copy full document** copies the whole Markdown plan. Every plan is saved to your history automatically.
-
-For the end-to-end workflow with coding agents, see [The 2027 Agentic QA Workflow](../playbooks/agentic-qa-workflow-mcp.md).
-
-### Without an AI key
-
-Organizations without their own AI key see a sample plan for an example web shop instead. Select tests and click **Show the sample plan** to see the same three tabs (agent prompt, spec scaffold and strategy). No AI call is made and none of your data is read.
+1. Open **Automation Planner**. The manual test cases of the selected project are listed, best candidates first. **Filters** narrows the list to folders or tags.
+2. Select up to 30 test cases and click **View Automation Brief**.
+3. Click **Copy Prompt for IDE Agent** and paste it into Claude Code, Cursor or Codex in your test repository. With the [MCP server](../developer-tools/mcp-server.md) connected, you can ask the agent to call `get_automation_brief` instead.
+4. The agent writes the tests and starts each title with the test case key, such as `AG-TC-12: Sign in`.
+5. When the tests run, Agnox turns each manual test case into the automated one. It leaves the candidate list, and no duplicate is created.
 
 ---
 
-## Plan History
+## How cases are ranked
 
-Click **History** in the page header to open the saved plans sidebar. Click any previous plan to re-open it in the same tabs — no LLM call is made, it loads instantly from your saved history. Plans saved before the agent prompt was introduced open as a single Markdown document.
+Each candidate gets a score from 0 to 100. The same data always gives the same score.
+
+| Signal | Points |
+|---|---|
+| Severity (Critical 30, High 22, Medium 12, Low 4) | up to 30 |
+| Manual runs in test cycles (2.5 each) | up to 25 |
+| Manual runs that failed (one 10, two 15, three or more 20) | up to 20 |
+| Smoke or Regression type, or a `smoke`, `sanity`, `regression`, `critical` or `p0` tag (Security type: 6) | up to 10 |
+| Written steps (8), expected results on at least half of them (4), preconditions (3) | up to 15 |
+
+A score of 70 or more is **Critical**, 50 or more is **High**, 30 or more is **Medium**, and anything lower is **Low**. The reasons behind the score are listed under each test case.
+
+Only passed and failed results count as manual runs. Test cases that are already automated are left out.
 
 ---
-## Targeted Discovery (Filters)
 
-Use the filter bar to narrow a scan before it runs:
+## The Automation Brief
 
-- **Suite** — restrict to one named test suite
-- **Tag** — restrict to tests carrying a specific tag
-
-Filters are shown in a banner on the results screen when active. The `/filter-options` endpoint pre-populates these dropdowns with the distinct suite names and tags for the selected project — no manual entry required.
+For each selected test case, the brief has its steps and expected results, preconditions, manual run history, score and reasons. It also names the test repository, detected from the project's GitHub CI runs, with a few existing spec files as examples. If no repository is detected, you can type one. Your **Team Coding Conventions** from Run Settings are included.
 
 ---
 
-## API Reference
+## How a manual case becomes automated
+
+A test is linked to a manual test case when it names the case key:
+
+- in its title: `AG-TC-12: Sign in` or `signs in [@AG-TC-12]`;
+- in a Playwright tag or annotation whose whole value is the key, such as `{ tag: '@AG-TC-12' }`. This needs `@agnox/playwright-reporter` 2.8.0 or later, or an Agnox Hosted run;
+- in a JUnit or Allure tag or property whose whole value is the key.
+
+Without a key, a test is linked when its full title (describe blocks included) is exactly the title of one manual test case, and no other test or test case has that title.
+
+The test case keeps its key, title, steps, folder, history and test cycles. Its type changes to Automated, and the change is recorded in its history. This happens on the first reported run, or earlier when an agent calls `sync_test_cases`.
+
+A skipped test, such as `test.fixme()`, does not change its manual test case. If several tests name the same key, the first one is linked and the others get test cases of their own.
+
+---
+
+## AI strategy (optional)
+
+With an [AI key](./configuration) configured, **Generate AI strategy** appears next to the brief. It writes a longer document for the selected test cases: risk breakdown, architecture recommendations and spec scaffolds. You can add a product spec and repository details first. The spec text is sent to the model for that document only and is not saved.
+
+If you don't enter a repository, Agnox uses the detected one and sends its top-level file list and `playwright.config` to your AI provider.
+
+Saved strategies are under **History**.
+
+---
+
+## API
 
 | Method | Path | Description |
-|--------|------|-------------|
-| `POST` | `/api/ai/automation-planner/discover` | Stage 1: metadata scan + LLM risk stratification |
-| `POST` | `/api/ai/automation-planner/plan` | Stage 2: deep fetch + agent prompt, spec scaffolds and strategy (`/generate` is an alias) |
-| `POST` | `/api/ai/automation-planner/repo-context` | Top-level tree and `playwright.config` of a GitHub repository (`{ projectId, url }`, no AI call) |
-| `GET` | `/api/ai/automation-planner/history` | Last 20 saved plans for the org (optional `?projectId=`) |
-| `GET` | `/api/ai/automation-planner/filter-options` | Distinct suites and tags for a project (`?projectId=` required) |
+|---|---|---|
+| `GET` | `/api/v1/automation-planner/candidates` | Ranked manual test cases (API key) |
+| `POST` | `/api/v1/automation-planner/brief` | Automation Brief (API key) |
 
-All endpoints require standard JWT auth. `discover`, `plan` and `repo-context` require `aiFeatures.automationPlanner === true`.
-
-**Selection limit:** A maximum of 30 tests can be submitted per generation. Requests exceeding this return HTTP 400.
-
----
-
-## Security
-
-- Every data access is scoped to your organization and project — cross-tenant access is structurally impossible.
-- The `projectId` is verified against the calling org before any data is fetched.
-- After the Stage 2 DB fetch, all returned documents are re-validated to belong to the calling org (defence-in-depth).
-- Test steps are embedded as structured JSON in the LLM prompt — never raw string interpolation — to neutralise prompt injection via test step content.
+See the [Public API](../api-reference/public-api-v1.md#automation-planner). Both work with any API key role, and only within your organization. They and the MCP tools do not depend on the feature flag, which controls the dashboard page.
 
 ---
 
 ## Related
 
+- [The Agentic QA Workflow →](../playbooks/agentic-qa-workflow-mcp.md)
+- [MCP Server →](../developer-tools/mcp-server.md)
 - [AI Configuration & BYOK →](./configuration)
-- [Spec-to-Test Generation →](./spec-to-test)
-- [Smart Test Optimizer →](./test-optimizer)
