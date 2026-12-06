@@ -182,6 +182,7 @@ For runs reported by `@agnox/playwright-reporter`, the run's final status (retur
 - A **FAILED** run is reported as **PASSED** only when at least one test failed and **every** failed test is in an active quarantine (skipped tests and tests that passed on retry don't matter) **and** the server is certain it received every result (no lost event batch, result counts match the reporter's totals).
 - A run that failed outside of tests (setup/teardown, no failed test) is never turned green.
 - A quarantine whose TTL has passed no longer hides failures. Extend it, or release the test.
+- The reporter (2.8.0+) also exits your CI job green when Agnox bypassed the run. See [Quarantine soft-fail](../integrations/playwright-reporter#quarantine-soft-fail).
 - Likely regressions are never auto-quarantined, so they keep failing the gate.
 
 > **Note:** Auto-Quarantine must be enabled in **Settings → Run Settings** for each project. Manual quarantine works regardless of that setting.

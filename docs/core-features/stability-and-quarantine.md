@@ -156,6 +156,8 @@ After a **manual release**, only runs that happen afterwards count toward auto-q
   - at least one test failed and **every** failed test is in an active quarantine (skipped tests and tests that passed on retry don't matter), **and**
   - the server is certain it received every result (no lost event batch, and result counts match the reporter's totals).
 - A run that failed outside of tests (setup or teardown, with no failed test) is never turned green.
+- Teardown answers with the evaluation: `data: { status, quarantineBypassed, quarantinedFailuresCount }`. `quarantineBypassed` is `true` only when the run failed and Agnox turned it **PASSED**; `quarantinedFailuresCount` is the number of failed tests whose active quarantine suppresses the failure (also counted when other failures keep the run FAILED). With sharding, each shard's run is evaluated on its own results.
+- **CI exit status:** the reporter (2.8.0+) uses this answer to exit your CI job green when Agnox bypassed the run (`softFailQuarantined`, on by default; `AGNOX_SOFT_FAIL_QUARANTINED=false` turns it off). It never does so for a timed-out or interrupted run, a run that stopped before every test ran (`maxFailures`), or when Agnox could not be reached. See [Quarantine soft-fail](../integrations/playwright-reporter#quarantine-soft-fail).
 
 Because likely regressions are never auto-quarantined, a test that starts failing consistently always fails the gate.
 

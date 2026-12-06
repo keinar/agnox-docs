@@ -73,6 +73,7 @@ export default defineConfig({
 | `apiKey` | string | Yes* | `AGNOX_API_KEY` | Your Agnox API key. *Not needed for a `dryRun`. |
 | `projectId` | string | Yes* | `AGNOX_PROJECT_ID` | The Agnox project the run belongs to. *Not needed for a `dryRun`. |
 | `strict` | boolean | No | `false` | Throw at startup when `apiKey` or `projectId` is missing. By default the reporter warns once and your tests run without reporting. See [Missing credentials](#missing-credentials). |
+| `softFailQuarantined` | boolean | No | `AGNOX_SOFT_FAIL_QUARANTINED`, else `true` | Exit CI green when every failed test is actively quarantined and Agnox marked the run passed. See [Quarantine soft-fail](#quarantine-soft-fail). |
 | `baseUrl` | string | No | `https://api.agnox.dev` | The Agnox API URL. **Not** your application's URL — leave it unset. |
 | `runName` | string | No | In GitHub Actions: the job id (`GITHUB_JOB`), plus ` <current>/<total>` when sharded, e.g. `e2e 2/3` | Label for the run, shown in place of its raw id in the dashboard (also the Test Cycle name when `createCycle` is on). An empty string turns the GitHub Actions default off. |
 | `environment` | `'development' \| 'qa' \| 'staging' \| 'production'` | No | `AGNOX_ENVIRONMENT`, else `'production'` | Environment recorded on the run. An unknown `AGNOX_ENVIRONMENT` value prints a warning and is reported as `production`. |
@@ -234,6 +235,25 @@ jobs:
 No reporter option is needed for any of this: `apiKey`, `projectId` and `environment` come from `AGNOX_API_KEY`, `AGNOX_PROJECT_ID` and `AGNOX_ENVIRONMENT`, and the run is grouped as `E2E Tests #<run number>` with every other job and shard of the workflow run (`AGNOX_GROUP_NAME` sets another name). On a pull request from a fork the secrets are empty, so the reporter warns once and the tests still run.
 
 More CI examples: [GitHub Actions & CI/CD →](./github-actions)
+
+### Quarantine soft-fail
+
+When a run fails **only** because of tests that are actively quarantined, Agnox marks it **PASSED** (see the [Quality Gate](../core-features/stability-and-quarantine#quality-gate)), and from reporter 2.8.0 your CI job exits green too. The reporter returns `{ status: 'passed' }` from `onEnd` and prints one line:
+
+```
+[Agnox] Soft-fail applied: 2 failed test(s) are actively quarantined. Overriding CI exit status to passed.
+```
+
+It is on by default. Turn it off with `softFailQuarantined: false`, or with `AGNOX_SOFT_FAIL_QUARANTINED=false` in the job's environment (the option wins over the variable). When it is off and Agnox passed the run, the reporter prints a note and the job keeps failing.
+
+The exit status changes **only** when all of these hold:
+
+1. Playwright's own status is `failed`. A `timedout` or `interrupted` run is never changed.
+2. Agnox answered `POST /api/ingest/teardown` within the reporter's 15-second budget with `data.status: 'PASSED'` and `data.quarantineBypassed: true`.
+3. Playwright reported no error outside of tests (a spec file that failed to load, a failing `globalSetup`).
+4. Every test of the run (of the shard, when sharded) ran. A run that stopped early, for example at `maxFailures`, keeps failing. Skipped and `fixme` tests count as run.
+
+**Fail-safe:** if Agnox can't be reached, times out, refuses the request or answers with anything else (including an older Agnox server), the job keeps Playwright's `failed` status. A `dryRun` never changes it. With sharding, each shard is evaluated on its own failures.
 
 ---
 
