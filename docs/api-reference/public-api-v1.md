@@ -8,6 +8,17 @@ sidebar_position: 6
 
 A stable API for integrations, scripts, the `agnox` CLI and the Agnox MCP server. Everything under `/api/v1` keeps its shape: fields are only ever added, and a breaking change ships as `/api/v2`.
 
+## Plans
+
+The public API and the MCP server are included from the **Starter** plan. On Free, an API key answers `403 ENTITLEMENT_REQUIRED` (`feature: "publicApiAndMcp"`) on every route except `POST /api/v1/reports` (`agnox report upload`), which is part of External CI. Some routes also need their own capability, whoever calls them:
+
+| Routes | Needs |
+|---|---|
+| `/automation-planner/*` | `automationPlanner` (Team), and the Automation Planner switched on in Settings → Features |
+| `/projects/:projectId/release-readiness*`, `POST /test-cases/quarantine` | `quarantineAndReleaseGate` (Starter) |
+| `POST /executions` | `hostedExecution` (Starter) |
+| `/test-cases*` (except `/test-cases/sync` and quarantine), `/test-cycles*` | The Test Cases / Test Cycles module switched on (`403 FEATURE_DISABLED` otherwise) |
+
 ## OpenAPI
 
 | Format | URL |
@@ -46,7 +57,7 @@ List endpoints take `limit` (1–100, default 25; larger values are clamped to 1
 |---|---|---|
 | 400 | `INVALID_REQUEST` (or `UNKNOWN_FORMAT`, `INVALID_FILE`, `LIMIT_EXCEEDED`, `NOTHING_TO_IMPORT`, `INVALID_REPORT`, `EMPTY_REPORT`, `AMBIGUOUS_FORMAT`) | The request is not valid |
 | 401 | | Missing, invalid or revoked key |
-| 403 | `FORBIDDEN`, `FEATURE_DISABLED`, `EXTERNAL_CI_DISABLED` | The key's role may not do this, the feature is off for the organization, or a quota is reached |
+| 403 | `FORBIDDEN`, `ENTITLEMENT_REQUIRED`, `FEATURE_DISABLED`, `EXTERNAL_CI_DISABLED` | The key's role may not do this, the plan does not include the capability (the body names `feature` and `requiredPlan`), the feature is off for the organization, or a quota is reached |
 | 404 | `NOT_FOUND`, `NOTHING_TO_EXPORT` | Not found in your organization (another organization's ids are always 404) |
 | 409 | `CONFLICT` | The cycle cannot take the run |
 | 429 | | Rate limited |

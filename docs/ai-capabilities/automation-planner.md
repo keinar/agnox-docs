@@ -6,6 +6,8 @@ sidebar_position: 7
 
 # Automation Planner
 
+> **Plan:** the Automation Planner is included from the **Team** plan, in the dashboard and in the API / MCP tools (which also need the Public API, Starter). Other plans see what it does and where to get it. It must also be switched on in Settings → Features.
+
 The **Automation Planner** shows which manual test cases to automate next, and gives your coding agent everything it needs to do it. Ranking and briefs are computed from your own test data: **no AI key is needed**.
 
 **Feature flag:** `aiFeatures.automationPlanner`. Turn it on in **Settings → Features → AI Features**, with or without an AI key.

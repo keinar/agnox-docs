@@ -30,9 +30,9 @@ Get current organization details.
     "plan": "free",
     "limits": {
       "maxProjects": 1,
-      "maxHostedRuns": 15,
+      "maxHostedRuns": 0,
       "maxExternalRuns": 250,
-      "maxTestRuns": 15,
+      "maxTestRuns": 0,
       "retentionDays": 7,
       "maxUsers": 3,
       "maxConcurrentRuns": 1,
@@ -42,10 +42,21 @@ Get current organization details.
     "userCount": 2,
     "userLimit": 3,
     "aiAnalysisEnabled": true,
+    "entitlements": {
+      "externalCi": true, "stability": true, "testCases": true, "testCycles": true,
+      "testCaseImportExport": true, "aiFeatures": true, "issueTrackers": false,
+      "quarantineAndReleaseGate": false, "smartPr": false, "hostedExecution": false,
+      "publicApiAndMcp": false, "automationPlanner": false, "auditLogs": false, "sso": false
+    },
+    "activeEntitlements": { "testCases": true, "hostedExecution": false, "...": "…" },
+    "entitlementOverrides": {},
+    "requiredPlans": { "issueTrackers": "starter", "automationPlanner": "team", "auditLogs": "business", "sso": "enterprise", "...": "…" },
     "createdAt": "2026-01-15T10:00:00.000Z"
   }
 }
 ```
+
+> **Entitlements:** `entitlements` is what your plan (or an exception set by the Agnox team, listed in `entitlementOverrides`) includes; `activeEntitlements` is that **and** your own switch where the feature has one (Test Cases, Test Cycles, External CI / Agnox Hosted, Smart PR, Automation Planner). `requiredPlans` names the lowest plan of each capability. `GET /api/auth/me` returns the same fields under `organization`.
 
 > **Limits:** `maxHostedRuns` is the monthly **Agnox Hosted Runs** quota and `maxExternalRuns` the monthly **External CI Runs** quota (both reset on the 1st of each calendar month). `retentionDays` is your plan's history retention (7 / 14 / 30 / 90). `maxTestRuns` is a **deprecated** alias of `maxHostedRuns`, kept for backward compatibility — don't use it in new integrations.
 
@@ -101,9 +112,9 @@ Get usage statistics for the current billing period.
       "startDate": "2026-02-01T00:00:00.000Z",
       "endDate": "2026-02-28T23:59:59.999Z"
     },
-    "hostedRuns": { "used": 6, "limit": 15, "percentUsed": 40 },
-    "externalRuns": { "used": 45, "limit": 250, "percentUsed": 18 },
-    "testRuns": { "used": 6, "limit": 15, "percentUsed": 40 },
+    "hostedRuns": { "used": 6, "limit": 75, "percentUsed": 8 },
+    "externalRuns": { "used": 45, "limit": 1500, "percentUsed": 3 },
+    "testRuns": { "used": 6, "limit": 75, "percentUsed": 8 },
     "users": { "active": 2, "limit": 3 },
     "storage": { "usedBytes": 524288000, "limitBytes": 10737418240 }
   },
@@ -385,6 +396,60 @@ Create a Linear issue from an execution and record the link bidirectionally.
 ```
 
 The `issueId` and `issueUrl` are linked to the execution for bidirectional traceability.
+
+---
+
+## Plan entitlements
+
+Every capability is checked on the server ([plan comparison](../core-features/organization.md#plan-comparison)). A request for one your plan does not include returns:
+
+```json
+{
+  "success": false,
+  "error": "Issue trackers (Jira, Linear, Monday) is available on the Starter plan and above. Upgrade your plan to use it.",
+  "code": "ENTITLEMENT_REQUIRED",
+  "feature": "issueTrackers",
+  "requiredPlan": "starter",
+  "requiredPlanName": "Starter",
+  "message": "Issue trackers (Jira, Linear, Monday) is available on the Starter plan and above. Upgrade your plan to use it."
+}
+```
+
+| `feature` | Lowest plan | Checked on |
+|---|---|---|
+| `issueTrackers` | Starter | Saving and testing Jira / Linear / Monday.com, their project and field lookups, creating tickets and items. Reading the saved settings and `DELETE /api/integrations/:provider` stay open. |
+| `quarantineAndReleaseGate` | Starter | Manual quarantine and its governance, turning automatic quarantine / release on, Release Readiness verdict and gate policy. The Stability page and its data stay on Free. |
+| `smartPr` | Starter | The PR webhook (`POST /api/webhooks/ci/pr`) and switching `aiFeatures.prRouting` on. |
+| `hostedExecution` | Starter | Every hosted run (Run Now, CI trigger, schedules, test cycles, v1 `POST /executions`) and choosing Hosted / Hybrid in onboarding. |
+| `publicApiAndMcp` | Starter | `/api/v1/*` with an API key (and so the MCP server), except `POST /api/v1/reports`, which is External CI. |
+| `automationPlanner` | Team | `/api/ai/automation-planner/*`, `/api/v1/automation-planner/*` (with an API key: Public API too) and switching `aiFeatures.automationPlanner` on. |
+| `auditLogs` | Business | `GET /api/organization/audit-logs`. |
+| `sso` | Enterprise | Set up with the Agnox team. |
+
+A module an admin switched off in **Settings → Features** returns `403` with `code: "FEATURE_DISABLED"` (for example every test case route while `testCasesEnabled` is false; the Stability data and quarantine routes are not part of that module).
+
+---
+
+## GET `/api/organization/audit-logs`
+
+Latest administrative actions of the organization, newest first.
+
+**Auth:** Admin · **Plan:** Business and above (`403 ENTITLEMENT_REQUIRED` otherwise)
+
+**Query:** `limit` (1–100, default 50), `offset` (default 0), `action` (exact match)
+
+```json
+{
+  "success": true,
+  "data": {
+    "entries": [
+      { "id": "…", "action": "org.features_updated", "userId": "…", "userEmail": null, "targetType": "organization", "targetId": "…", "details": {}, "ip": "203.0.113.7", "timestamp": "2026-12-01T09:00:00.000Z" }
+    ],
+    "limit": 50,
+    "offset": 0
+  }
+}
+```
 
 ---
 

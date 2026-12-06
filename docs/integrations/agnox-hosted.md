@@ -7,6 +7,8 @@ description: Run your test suite on Agnox-managed workers from a Docker image, a
 
 # Agnox Hosted
 
+> **Plan:** Agnox Hosted execution is included from the **Starter** plan. Free organizations run their tests in their own CI and report them with External CI; onboarding shows Hosted and Hybrid as *Available on Starter*.
+
 Agnox runs tests in one of two execution models:
 
 - **External CI**: your tests run in your own pipeline (GitHub Actions, GitLab CI, Jenkins and others) or on a laptop, and [`@agnox/playwright-reporter`](./playwright-reporter) streams the results to Agnox.

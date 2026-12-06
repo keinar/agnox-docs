@@ -6,6 +6,8 @@ sidebar_position: 5
 
 # Smart PR Routing
 
+> **Plan:** Smart PR Routing is included from the **Starter** plan (it starts Agnox Hosted runs), and needs your own AI key. On Free, the switch in Settings → Features shows *Available on Starter* and the webhook answers `403 ENTITLEMENT_REQUIRED`.
+
 Automatically trigger targeted test runs when code is pushed to your repository — routing only the **relevant test folder** based on the changed files.
 
 > **Requires:** `prRouting` feature flag enabled in **Settings → Features**.

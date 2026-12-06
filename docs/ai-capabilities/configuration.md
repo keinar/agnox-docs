@@ -12,7 +12,7 @@ The AI Quality Orchestrator is a suite of opt-in AI features powered by **your o
 
 ### Why BYOK?
 
-- **Zero markup** — AI usage is billed by your provider (Google, OpenAI or Anthropic) directly at their prices. Agnox adds no AI surcharge, and AI features are available on **every plan**.
+- **Zero markup** — AI usage is billed by your provider (Google, OpenAI or Anthropic) directly at their prices. Agnox adds no AI surcharge, and AI features are available on **every plan** (Smart PR Routing needs Starter and the Automation Planner needs Team, because they build on those plans' capabilities).
 - **Encrypted at rest** — keys are encrypted with **AES-256-GCM** and are never shown again, logged, or returned by the API.
 - **Your choice of model** — pick a provider and a model per capability tier: **Fast**, **Balanced**, **Deep reasoning**.
 

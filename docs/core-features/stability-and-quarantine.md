@@ -7,6 +7,8 @@ description: The Stability page's pass-rate timeline and commit markers, on-dema
 
 # Stability & Safe Auto-Quarantine
 
+> **Plan:** Stability grades and the flaky list are on every plan. Quarantining (manual and automatic) and the Release Readiness Gate are included from the **Starter** plan. After a downgrade, tests already quarantined stay quarantined, and automatic quarantine stops.
+
 The **Stability** page shows how healthy your suite is over time: which tests are flaky, which are quarantined, and which have started failing outright. Open it from **Stability** in the sidebar. It needs no AI; the `flakinessDetective` feature only adds the AI analysis.
 
 Every result is linked to its test case by a **stable test key** (spec file path + test title path). Hosted runs and the Playwright reporter use the same key, and health is tracked **per project**. Local runs (`source: "local"`) never count toward stability, flakiness or quarantine.

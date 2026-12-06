@@ -5,7 +5,14 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- **Plan features are now enforced, and locked ones stay visible.** Each plan's capabilities are checked by the API, not only hidden in the dashboard: **Free** includes External CI, Stability, Test Cases and Cycles with import/export, and AI features with your own key; **Starter** adds Agnox Hosted execution, Jira / Linear / Monday.com, Quarantine and the Release Readiness Gate, Smart PR Routing, and the Public API & MCP server; **Team** adds the Automation Planner; **Business** adds audit logs; **Enterprise** adds SSO. A locked page or control shows *Available on Starter* (or the plan it needs) with a link to Billing & Plans, and the API answers `403 ENTITLEMENT_REQUIRED` with the `feature` and `requiredPlan`. API keys on Free keep working for the Playwright reporter and `agnox report upload`. Free no longer includes hosted runs.
+- **Test Cases and Test Cycles switches are enforced by the API.** When an admin turns a module off in Settings → Features, its API routes answer `403 FEATURE_DISABLED` too.
+- **Project limits follow your plan.** Creating a project now always uses your current plan's limit (Starter: 3).
+- **`/api/v1/automation-planner/*` and the MCP planner tools follow the Automation Planner switch.** Like the dashboard page, they now need the Automation Planner turned on in **Settings → Features** (Team plan and above); otherwise they answer `403 FEATURE_DISABLED`.
+
 ### Added
+- **Audit log (Business).** Admins see the latest administrative actions in **Settings → Organization → Security & compliance**, or at `GET /api/organization/audit-logs`.
 - **Import: Update existing.** Import an updated export from Qase, TestRail, Xray, Zephyr Scale, CSV or Agnox again without creating duplicates. Test cases are matched by their original ID, so renames and moves are followed. `AG-TC` keys, `AUTOMATED` status, quarantine, comments and run history are kept, and the preview lists what will be created, updated, skipped or is no longer in the file.
 - **Automation Planner v2: no AI key needed.** The planner ranks manual test cases from your own data (severity, manual runs and failures in test cycles, type, written steps) and shows the score and the reasons. Select test cases to get an **Automation Brief** with a prompt to copy into Claude Code, Cursor or Codex. The test repository is detected from your CI runs. The AI strategy document is now optional.
 - **MCP: automate manual test cases (`@agnox/mcp-server` v2.5.0).** `list_automation_candidates` ranks the manual test cases of a project, and `get_automation_brief` returns what an agent needs to automate them. The same data is at `/api/v1/automation-planner`.
