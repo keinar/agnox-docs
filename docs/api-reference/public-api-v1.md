@@ -103,7 +103,7 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/test-cases/{id}` | One test case with steps. `id` is an id or a tcId such as `AG-TC-12` |
 | POST | `/api/v1/test-cases/quarantine` | Quarantine or release a test, by `testCaseId` or by `projectId` + `testKey` |
 | POST | `/api/v1/test-cases/sync` | Register automated tests from code as test cases |
-| GET | `/api/v1/automation-planner/candidates` | Manual test cases ranked for automation. `projectId` (required), `folder`, `minPriority`, `limit` |
+| GET | `/api/v1/automation-planner/candidates` | Manual test cases ranked for automation. `projectId` (required), `folder`, `minPriority`, `includeExcluded`, `limit`, `offset` |
 | POST | `/api/v1/automation-planner/brief` | Steps, history and naming rule to automate manual test cases |
 | POST | `/api/v1/test-cases/export` | Export test cases as files (`{ files: [{ path, content }] }`) |
 | POST | `/api/v1/test-cases/import` | Import test cases from a file (see [Import and export](./import-export.md)) |
@@ -248,7 +248,7 @@ curl -X POST -H "x-api-key: $AGNOX_API_KEY" -H "content-type: application/json" 
 
 ### Automation Planner
 
-`GET /api/v1/automation-planner/candidates?projectId=…` returns `candidates`, best first, each with `caseKey`, `score` (0–100), `priority`, `reasons`, `manualRunCount`, `manualFailureCount`, `lastManualRunAt`, `stepCount` and `hasPreconditions`. `minPriority` is the lowest priority to return: `CRITICAL`, `HIGH`, `MEDIUM` or `LOW`.
+`GET /api/v1/automation-planner/candidates?projectId=…` returns `candidates`, best first, each with `caseKey`, `score` (0–100), `priority`, `reasons`, `manualRunCount`, `manualFailureCount`, `lastManualRunAt`, `stepCount` and `hasPreconditions`. `minPriority` is the lowest priority to return: `CRITICAL`, `HIGH`, `MEDIUM` or `LOW`. Page with `offset` and `limit` (at most 100); `total` counts every match. Cases the team marked not automatable, or filed under a suite the project excludes, are left out and counted in `notAutomatableCount`; `includeExcluded=true` returns them too, each with an `exclusion` (`source`: `case` or `suite`, `reason`, `suite`). `excludedSuites` lists the project's excluded suites.
 
 `POST /api/v1/automation-planner/brief` with `{ projectId, caseKeys, testCaseIds }` (at most 30 test cases, either list is enough) returns each case with its ordered `steps`, plus `repository`, `taggingRule` and a ready `agentPrompt`. Cases that are missing or already automated are listed in `unavailable`. Viewer keys can call both, and neither uses AI. See [Automation Planner](../ai-capabilities/automation-planner.md).
 

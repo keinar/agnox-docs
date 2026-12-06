@@ -16,11 +16,23 @@ The **Automation Planner** shows which manual test cases to automate next, and g
 
 ## From manual case to automated test
 
-1. Open **Automation Planner**. The manual test cases of the selected project are listed, best candidates first. **Filters** narrows the list to folders or tags.
+1. Open **Automation Planner**. The manual test cases of the selected project are listed, best candidates first, 100 at a time: **Show 100 more** loads the next ones. **Filters** narrows the list to folders or tags.
 2. Select up to 30 test cases and click **View Automation Brief**.
 3. Click **Copy Prompt for IDE Agent** and paste it into Claude Code, Cursor or Codex in your test repository. With the [MCP server](../developer-tools/mcp-server.md) connected, you can ask the agent to call `get_automation_brief` instead.
 4. The agent writes the tests and starts each title with the test case key, such as `AG-TC-12: Sign in`.
 5. When the tests run, Agnox turns each manual test case into the automated one. It leaves the candidate list, and no duplicate is created.
+
+---
+
+## Excluding cases that cannot be automated
+
+Some test cases need a person or real hardware: pairing a device, a firmware update over the air, a battery test. Exclude them so they stop showing up as candidates. Test Managers (Admin, Developer and Manual Tester roles) can change exclusions; every role sees them.
+
+- **One or more test cases:** select them and click **Mark as Not Automatable** in the bar at the bottom. A short reason, such as `Hardware / Manual-only`, is optional. A single case can also be marked from the ⊘ button on its row.
+- **A whole suite or folder:** open **Filters**, choose it under **Exclude a suite or folder** and click **Exclude from Planner**. Its sub-folders are excluded too, and a case with that legacy suite name is excluded as well. Excluded suites are listed as chips above the candidates; click × on a chip to bring its cases back.
+- **Seeing and restoring:** turn on **Show excluded** in **Filters**. Excluded cases are listed with a **Not automatable** or **Excluded suite** badge, and a marked case has **Restore to Planner**.
+
+Excluded cases are left out of the candidate count, the API and the MCP tools. A **Not automatable** badge is also shown on the Test Cases page. The mark belongs to Agnox: importing test cases again with **Update existing** never changes it.
 
 ---
 
@@ -80,6 +92,17 @@ Saved strategies are under **History**.
 |---|---|---|
 | `GET` | `/api/v1/automation-planner/candidates` | Ranked manual test cases (API key) |
 | `POST` | `/api/v1/automation-planner/brief` | Automation Brief (API key) |
+
+`candidates` pages with `offset` and `limit` (at most 100). Cases marked not automatable or in an excluded suite are left out; `includeExcluded=true` returns them with an `exclusion` (`source` `case` or `suite`, `reason`, `suite`). The response also has `notAutomatableCount` and `excludedSuites`.
+
+The dashboard changes exclusions with:
+
+| Method | Path | Body |
+|---|---|---|
+| `POST` / `DELETE` | `/api/ai/automation-planner/not-automatable` | `{ projectId, testCaseIds, reason? }`: mark (at most 500) / restore |
+| `POST` / `DELETE` | `/api/ai/automation-planner/excluded-suites` | `{ projectId, suite }`: exclude / include a suite or folder path |
+
+They need the Automation Planner plan capability, the feature flag on, and a Test Manager role.
 
 See the [Public API](../api-reference/public-api-v1.md#automation-planner). Both work with any API key role, and only within your organization. They and the MCP tools do not depend on the feature flag, which controls the dashboard page.
 
