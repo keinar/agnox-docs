@@ -429,6 +429,22 @@ e2e:
 
 The step fails when the release is `BLOCKED`, and the job summary shows the checks and blocking failures. See [Release Readiness Gate](../guides/release-readiness-gate.md).
 
+### Run Smart PR on a pull request
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    fetch-depth: 0
+- name: Smart PR
+  run: npx -y @agnox/mcp-server@latest smart-pr --from-git "origin/$BASE_REF"
+  env:
+    BASE_REF: ${{ github.base_ref }}
+    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+```
+
+Agnox queues a hosted run of only the tests that cover the pull request's committed changes. Add `--dry-run` to only print the selection. See [Smart PR Routing](../ai-capabilities/pr-routing.md#api-key-cli-and-mcp-no-webhook).
+
 ### Audit the tests in a pull request
 
 ```yaml

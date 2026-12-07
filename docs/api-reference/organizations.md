@@ -419,7 +419,7 @@ Every capability is checked on the server ([plan comparison](../getting-started/
 |---|---|---|
 | `issueTrackers` | Starter | Saving and testing Jira / Linear / Monday.com, their project and field lookups, creating tickets and items. Reading the saved settings and `DELETE /api/integrations/:provider` stay open. |
 | `quarantineAndReleaseGate` | Starter | Manual quarantine and its governance, turning automatic quarantine / release on, Release Readiness verdict and gate policy. The Stability page and its data stay on Free. |
-| `smartPr` | Starter | The PR webhook (`POST /api/webhooks/ci/pr`) and switching `aiFeatures.prRouting` on. |
+| `smartPr` | Starter | The PR webhook (`POST /api/webhooks/ci/pr`), `POST /api/v1/smart-pr` (which also needs Smart PR Routing turned on) and switching `aiFeatures.prRouting` on. |
 | `hostedExecution` | Starter | Every hosted run (Run Now, CI trigger, schedules, test cycles, v1 `POST /executions`) and choosing Hosted / Hybrid in onboarding. |
 | `publicApiAndMcp` | Starter | `/api/v1/*` with an API key (and so the MCP server), except `POST /api/v1/reports`, which is External CI. |
 | `automationPlanner` | Team | `/api/ai/automation-planner/*`, `/api/v1/automation-planner/*` (with an API key: Public API too) and switching `aiFeatures.automationPlanner` on. |

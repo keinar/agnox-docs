@@ -184,13 +184,44 @@ The first step writes a summary table to the job page; the second adds inline an
 
 ## Smart PR Routing
 
-Enable **Smart PR Routing** in **Settings → Features** to let Agnox pick the test folder to run from the files changed in a push or pull request. Point your repository's webhook at:
+Enable **Smart PR Routing** in **Settings → Features** to let Agnox pick the tests to run from the changed files. No GitHub personal access token is needed. There are two ways to send the changed files.
+
+**Pull requests: `agnox smart-pr` with an API key.** This needs no webhook secret:
+
+```yaml
+name: Smart PR
+on: pull_request
+
+jobs:
+  smart-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: npx -y @agnox/mcp-server@latest smart-pr --from-git "origin/${{ github.base_ref }}"
+        env:
+          AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+          AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+```
+
+- **What it sends:** `--from-git` sends the pull request's committed changes, its branch (`GITHUB_HEAD_REF`) and the `HEAD` commit.
+- **Preview:** add `--dry-run` to see the selected tests without queuing a run.
+- **Key:** a Developer or Admin key. The call is limited to 10 per minute per organization.
+
+See [`agnox smart-pr`](../developer-tools/cli.md#agnox-smart-pr) and [`POST /api/v1/smart-pr`](../api-reference/public-api-v1.md#smart-pr).
+
+**Pushes: a webhook.** Point your repository's **push** webhook at:
 
 ```
 https://api.agnox.dev/api/webhooks/ci/pr?token=<organizationId>&projectId=<projectId>
 ```
 
-`projectId` is **highly recommended** for organizations with several projects — without it the oldest project's run settings are used. Every delivery must be signed with (or carry) your **Webhook Secret** from **Settings → Run Settings**. See [Smart PR Routing →](../ai-capabilities/pr-routing) for GitHub, GitLab, Bitbucket and Azure DevOps setup.
+- **`projectId`:** highly recommended for organizations with several projects. Without it, the oldest project's run settings are used.
+- **Secret:** every delivery must be signed with (or carry) your **Webhook Secret** from **Settings → Run Settings**.
+- **Event type:** a `pull_request` webhook lists no changed files. It is acknowledged with reason `pr_webhook_has_no_files` and starts nothing.
+
+See [Smart PR Routing →](../ai-capabilities/pr-routing) for the branch filter and for GitHub, GitLab, Bitbucket and Azure DevOps setup.
 
 ---
 

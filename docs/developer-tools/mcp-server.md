@@ -18,7 +18,7 @@ sidebar_position: 1
 
 The package also ships the [Agnox Quality skill](#agnox-quality-skill): a ready-made workflow and set of guardrails for Claude Code, Cursor and Codex.
 
-The current version is **2.6.1**, with **15 tools**. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check) and [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
+The current version is **2.7.0**, with **15 tools**. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check), [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr) and [`smart-pr`](./cli.md#agnox-smart-pr) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
 
 ---
 

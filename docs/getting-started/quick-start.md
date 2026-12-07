@@ -288,6 +288,7 @@ Once runs are coming in:
 - **[Release Readiness Gate →](../guides/release-readiness-gate)** — `READY`, `REVIEW_REQUIRED` or `BLOCKED` from your latest CI runs, on the Dashboard and in CI with `agnox gate check`.
 - **[PR Test Auditor →](../guides/pr-test-auditor)** — `agnox audit pr` flags `.only`, new skips, hard waits and weakened assertions in a pull request. No API key needed.
 - **[MCP Server →](../developer-tools/mcp-server)** — let Claude Code, Copilot or Cursor read failures and fix them: `npx -y @agnox/mcp-server@latest setup`.
+- **[Smart PR Routing →](../ai-capabilities/pr-routing)** — run only the tests your changes touch, on Agnox Hosted. Use a push webhook, `POST /api/v1/smart-pr`, `agnox smart-pr --from-git` or the `trigger_smart_pr` MCP tool. No GitHub token is needed. Preview first with `--dry-run`.
 
 ---
 

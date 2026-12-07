@@ -127,6 +127,8 @@ To use AI-driven test folder selection based on changed files:
 
 See [Smart PR Routing → Bitbucket Setup](../ai-capabilities/pr-routing#bitbucket-setup) for the pipeline step and full details.
 
+**Without a webhook secret:** a Pipelines step can run `npx -y @agnox/mcp-server@latest smart-pr --from-git "origin/$BITBUCKET_PR_DESTINATION_BRANCH"` with `AGNOX_API_KEY` set as a secured variable. It sends the changed files and the branch (`BITBUCKET_BRANCH`). See [Smart PR Routing → API Key, CLI and MCP](../ai-capabilities/pr-routing#api-key-cli-and-mcp-no-webhook).
+
 ---
 
 ## CI Context Fields

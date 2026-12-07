@@ -6,7 +6,7 @@ sidebar_position: 2
 
 # CI & Webhooks API
 
-The endpoints you use to connect Agnox to your CI/CD pipelines and Git provider: **API keys**, the **CI trigger** for Agnox Hosted Runs, the **Smart PR Routing webhook**, and **listing executions**.
+The endpoints you use to connect Agnox to your CI/CD pipelines and Git provider: **API keys**, the **CI trigger** for Agnox Hosted Runs, the **Smart PR Routing webhook**, and **listing executions**. To run Smart PR with an API key instead of a webhook secret, use [`POST /api/v1/smart-pr`](./public-api-v1.md#smart-pr).
 
 > Running Playwright in your own CI? The [Playwright Reporter](../integrations/playwright-reporter) calls the ingest API for you — you don't need any of the calls below except creating an API key.
 
@@ -157,7 +157,11 @@ With `createCycle` or `cycleId`, `data` also includes `cycleId`. Follow the run 
 
 ## POST `/api/webhooks/ci/pr`
 
-The **Smart PR Routing** webhook. Point your Git provider's push / pull-request webhook at it; Agnox maps the changed files to the affected tests and starts an Agnox Hosted Run. See [Smart PR Routing](../ai-capabilities/pr-routing) for setup.
+The **Smart PR Routing** webhook. Point your Git provider's **push** webhook at it; Agnox maps the changed files to the affected tests and starts an Agnox Hosted Run. See [Smart PR Routing](../ai-capabilities/pr-routing) for setup.
+
+> **Pull request events start nothing.** GitHub `pull_request` and GitLab `merge_request` payloads do not list changed files, so they answer `dispatched: false`, reason `pr_webhook_has_no_files`. For pull requests, use [`POST /api/v1/smart-pr`](./public-api-v1.md#smart-pr) with an API key (or [`agnox smart-pr --from-git`](../developer-tools/cli.md#agnox-smart-pr)), or post `changedFiles` here from CI.
+>
+> **Tokenless:** no GitHub personal access token is needed. Agnox never calls the GitHub API for Smart PR.
 
 ```
 https://api.agnox.dev/api/webhooks/ci/pr?token=<organization-id>&projectId=<project-id>&env=staging
@@ -206,7 +210,10 @@ curl -X POST "https://api.agnox.dev/api/webhooks/ci/pr?token=$AGNOX_ORG_ID&proje
   "data": {
     "taskId": "pr-...",
     "targetFolder": "tests/auth",
+    "targetPaths": ["tests/auth"],
+    "routingReason": "ai_selected",
     "reasoning": "Changed files are in src/auth — running the auth suite.",
+    "blastRadiusMode": "normal",
     "dispatchedAt": "2026-03-01T10:00:00.000Z"
   }
 }
@@ -222,7 +229,7 @@ A delivery that is authentic but cannot or should not start a run is acknowledge
 
 | `reason` | Cause |
 |----------|-------|
-| `branch_filtered` | The push branch is outside the project's **Allowed branches** (`smartPrBranches`) |
+| `branch_filtered` | The push branch is outside the project's **Allowed branches** (`smartPrBranches`; exact names, `*` within one path segment, `**` across segments) |
 | `pr_webhook_has_no_files` | A GitHub `pull_request` or GitLab `merge_request` event without `changedFiles`. A `hint` field explains the fix: use a push webhook or POST `changedFiles` from CI |
 | *(sentence)* | Any other payload without a file list (e.g. native Bitbucket or Azure DevOps events) |
 

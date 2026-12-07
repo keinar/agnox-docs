@@ -5,6 +5,20 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **Tokenless Smart PR: Public API, CLI and MCP (`@agnox/mcp-server` v2.7.0).** Smart PR Routing now runs with an API key, with no webhook secret and no GitHub personal access token.
+  - **API:** `POST /api/v1/smart-pr` takes `changedFiles` (trimmed, deduplicated, first 500 used) and optional `projectId`, `env`, `groupName`, `branch`, `repository` and `commitSha`. It makes the same selection as the PR webhook, including the blast-radius safety net, and queues an Agnox Hosted run of only the selected tests. It needs a Developer or Admin key and is limited to 10 requests per minute per organization.
+  - **Dry run:** `dryRun: true` returns the selected paths and reasoning. It queues nothing and does not count against the run quota, but the AI selection still runs and may spend your AI tokens.
+  - **Branch filter:** applies when a `branch` is sent.
+  - **CLI:** `agnox smart-pr` sends `--files a,b`, or with `--from-git [base]` the committed changes of `git diff --name-only <base>...HEAD` (default `origin/main`), the current branch and the `HEAD` commit. A detached pull request checkout uses the CI's branch variable. It also takes `--project-id`, `--env`, `--group`, `--branch`, `--dry-run` and `--json`.
+  - **MCP:** the new `trigger_smart_pr` tool (15 tools in all) gives coding agents `dispatched`, `executionId`, `selectedPaths`, `blastRadius` and `reasoning`.
+  - **Errors:** `403 ENTITLEMENT_REQUIRED` without the Starter plan, `403 FEATURE_DISABLED` while Smart PR Routing is off, and `422 RUN_SETTINGS_MISSING` for a project without run settings.
+  - See [Smart PR Routing](docs/ai-capabilities/pr-routing.md).
+- **Smart PR branch filter.** **Settings → Run Settings → Smart PR Routing → Allowed branches** (`smartPrBranches`, per project) limits which branches start a Smart PR run. It takes exact names, `*` within one path segment (`release/*`) and `**` across segments (`release/**`). A push from another branch answers `200` with `dispatched: false`, reason `branch_filtered`. An empty list allows every branch.
+
+### Changed
+- **Smart PR: pull request webhooks are acknowledged clearly.** A GitHub `pull_request` or GitLab `merge_request` delivery lists no changed files. It now answers `200` with `dispatched: false`, reason `pr_webhook_has_no_files` and a `hint`, instead of a generic message. For pull requests, use `agnox smart-pr --from-git`, `POST /api/v1/smart-pr`, or post `changedFiles` to the webhook from CI.
+
 ### Fixed
 - **Automation Planner: the candidate list scrolls, and "Show 100 more" loads the next 100.** In long projects the list was cut off at the bottom of the window, so the button seemed to do nothing. Candidates now load from the server 100 at a time, and the button disappears once all of them are shown. `GET /api/v1/automation-planner/candidates` and the MCP `list_automation_candidates` tool now take `offset`, so a client can reach cases after the first 100.
 

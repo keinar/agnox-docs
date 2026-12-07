@@ -347,7 +347,7 @@ const FeatureList: FeatureItem[] = [
     icon: '🧠',
     title: 'Smart PR Routing',
     description:
-      "Maps a pull request's changed files to the affected test folders and runs only those on Agnox Hosted.",
+      "Maps a change's files to the affected tests and runs only those on Agnox Hosted. Start it from a push webhook, the API, the CLI or MCP, with no GitHub token.",
     href: '/docs/ai-capabilities/pr-routing',
   },
   {

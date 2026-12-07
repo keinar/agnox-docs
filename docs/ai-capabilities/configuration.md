@@ -43,7 +43,7 @@ All AI features are **off by default** (opt-in model). Enable them individually 
 | Auto-Bug Generator | `autoBugGeneration` | Investigation Hub drawer |
 | Flakiness Detective | `flakinessDetective` | AI analysis on the Stability page (the page itself is always available) |
 | Smart Test Optimizer | `testOptimizer` | Bulk Actions bar in Test Cases |
-| Smart PR Routing | `prRouting` | Run Settings toggle |
+| Smart PR Routing | `prRouting` | Run Settings toggle; push webhook, `POST /api/v1/smart-pr`, `agnox smart-pr`, `trigger_smart_pr` MCP tool |
 | Quality Chatbot | `qualityChatbot` | Ask AI (sidebar) |
 | Spec-to-Test Generation | `specToTest` | "Import from Spec" button in Test Cases |
 | **Automation Planner** | `automationPlanner` | Automation Planner (sidebar) |

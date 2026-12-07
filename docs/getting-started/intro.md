@@ -53,7 +53,7 @@ Opt-in AI features that work across your quality data, running on **your organiz
 - **Auto-Bug Generator** — structured bug reports from failed logs, submittable to Jira, Linear, or Monday.com
 - **Flakiness Detective** — stability analysis and actionable recommendations
 - **Smart Test Optimizer** — BDD conversion with duplicate detection
-- **Smart PR Routing** — automatically route CI runs to relevant test folders
+- **Smart PR Routing** — run only the tests that cover a change, with no GitHub token. Changes arrive from a push webhook, `POST /api/v1/smart-pr`, `agnox smart-pr` or the `trigger_smart_pr` MCP tool, with an optional dry run
 - **Quality Chatbot** — natural-language queries over your test database
 - **Spec-to-Test Generation** — upload a PDF, DOCX, or Markdown spec to auto-generate a test case library
 - **Automation Planner** — ranks the manual tests worth automating (deterministic, no AI key needed), lets you exclude hardware or manual-only cases and whole suites, and hands an Automation Brief to your coding agent; an AI strategy document is optional

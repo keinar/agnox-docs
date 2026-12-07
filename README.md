@@ -35,7 +35,7 @@ Agnox sits between your CI/CD pipeline and your test framework, bringing everyth
 | **Flakiness Detective** | Detects unstable tests across historical runs, scores flakiness, and surfaces actionable recommendations |
 | **Stability & Quarantine** | Stable per-test identity across runs, stability grades, opt-in auto-quarantine and a one-click manual quarantine — quarantined-only failures no longer block your pipeline |
 | **Failure Correlation & Locator Healing** | Clusters recurring failures across runs and classifies their cause; suggests verified replacement locators for broken selectors |
-| **Smart PR Routing** | An AI reads your changed files and dispatches only the relevant tests — not the full suite |
+| **Smart PR Routing** | An AI reads your changed files and dispatches only the relevant tests — not the full suite. Start it from a push webhook, the API, `agnox smart-pr` or MCP, with no GitHub token |
 | **Test Cases** | Structured test repository with nested folder hierarchy, human-readable IDs (AG-TC-{n}), severity levels, case types, tags, and shareable deep links to any test case view |
 | **Test Optimizer** | A dual-agent analyzer rewrites test cases into clean BDD format and removes duplicate steps |
 | **Quality Chatbot** | Ask natural-language questions about your test data — powered by a sanitized, AI-generated aggregation pipeline |
@@ -70,22 +70,25 @@ Agnox scores each test group's flakiness over time and delivers a structured ver
 
 ### Smart PR Routing
 
-Connect Agnox to your GitHub repository via a webhook. When a PR fires:
+Run only the tests a change touches. An LLM maps the changed files to the relevant tests, and a blast-radius safety net widens the run when shared files change. The targeted run appears in the Dashboard with a **Smart PR** badge and full CI context. No GitHub personal access token is needed. There are three ways to send the changed files:
 
-1. Agnox extracts the changed files from the payload
-2. An LLM maps the changes to the most relevant test subfolder
-3. A targeted test run is dispatched — not the full suite
-4. The execution appears in the Dashboard with a **Smart PR** badge and full CI context
+1. **Push webhook** (GitHub, GitLab): `POST /api/webhooks/ci/pr`, signed with the project's webhook secret. An optional branch filter (`smartPrBranches`, with `*` and `**` globs) limits which branches start runs. `pull_request` / `merge_request` webhooks list no files, so they answer `pr_webhook_has_no_files` and run nothing.
+2. **Public API**: `POST /api/v1/smart-pr` with `AGNOX_API_KEY` (Developer or Admin key, 10 requests per minute).
+3. **CLI and MCP**: `agnox smart-pr --from-git` in a terminal or CI job, or the `trigger_smart_pr` MCP tool for coding agents.
+
+`dryRun` / `--dry-run` previews the selection without queuing a run or using quota. The AI selection still runs.
 
 ```yaml
-# GitHub Actions example
-- name: Trigger Smart PR Tests
-  run: |
-    curl -X POST ${{ secrets.AGNOX_API_URL }}/api/webhooks/ci/pr?token=${{ secrets.AGNOX_ORG_ID }}&env=staging \
-      -H "Content-Type: application/json" \
-      -H "X-Hub-Signature-256: sha256=$(echo -n '${{ toJson(github.event) }}' | openssl dgst -sha256 -hmac '${{ secrets.WEBHOOK_SECRET }}' | cut -d' ' -f2)" \
-      -d '${{ toJson(github.event) }}'
+# GitHub Actions: Smart PR on every pull request
+- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }
+- run: npx -y @agnox/mcp-server@latest smart-pr --from-git "origin/${{ github.base_ref }}"
+  env:
+    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
 ```
+
+`--from-git` sends the committed changes of `git diff --name-only <base>...HEAD`, with the branch and `HEAD` commit. See [Smart PR Routing](https://docs.agnox.dev/docs/ai-capabilities/pr-routing).
 
 ### Quality Chatbot
 

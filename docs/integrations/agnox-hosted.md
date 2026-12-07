@@ -36,7 +36,7 @@ You can start a hosted run from:
 - a CRON schedule, or a schedule's **Run Now** action
 - the CI trigger API, `POST /api/ci/trigger`
 - the [`agnox trigger`](../developer-tools/cli#agnox-trigger) CLI command
-- the [Smart PR Routing](../ai-capabilities/pr-routing) webhook
+- [Smart PR Routing](../ai-capabilities/pr-routing): the push webhook, `POST /api/v1/smart-pr`, the [`agnox smart-pr`](../developer-tools/cli#agnox-smart-pr) command or the `trigger_smart_pr` MCP tool
 - a [Test Cycle](../core-features/test-cycles) that includes automated items
 
 ---

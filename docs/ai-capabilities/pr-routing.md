@@ -14,6 +14,23 @@ Automatically trigger targeted test runs when code is pushed to your repository 
 
 ---
 
+## Three Ways to Start Smart PR
+
+None of them needs a GitHub personal access token: Agnox never calls the GitHub API for Smart PR. Each one sends the changed files to the same AI selection and starts the same Agnox Hosted run.
+
+| Workflow | Credential | Best for |
+|---|---|---|
+| **1. Push webhook** (GitHub, GitLab): `POST /api/webhooks/ci/pr` | The project's **Webhook Secret** | Every push, configured once in the Git provider, with an optional [branch filter](#branch-filter) (`smartPrBranches`, `*` and `**` globs) |
+| **2. Public API**: [`POST /api/v1/smart-pr`](../api-reference/public-api-v1.md#smart-pr) | `AGNOX_API_KEY` (Developer or Admin key) | A CI step that posts the files of a pull request, on any provider. Rate limit 10 per minute per organization, with an optional `dryRun` |
+| **3. CLI and MCP**: [`agnox smart-pr`](../developer-tools/cli.md#agnox-smart-pr), [`trigger_smart_pr`](../developer-tools/mcp-server.md#tools) | `AGNOX_API_KEY` | A terminal, a CI job or a coding agent, reading the files from `git diff` (`--from-git`) or from a list (`--files`). `--dry-run` / `dryRun` previews the selection |
+
+- **Pull request events carry no file list.** A GitHub `pull_request` or GitLab `merge_request` webhook is acknowledged with `dispatched: false`, reason `pr_webhook_has_no_files`, and starts nothing. For pull requests, use workflow 2 or 3, or post `changedFiles` to the webhook from CI.
+- **A dry run** (`dryRun: true` or `--dry-run`) queues nothing and does not count against the run quota. The AI selection still runs, so it may spend your organization's AI tokens.
+- **`--from-git` compares committed changes only** (`git diff --name-only <base>...HEAD`). Commit your edits first, or list them with `--files`.
+- **The branch filter** applies to workflows 2 and 3 only when a branch is sent. `agnox smart-pr --from-git` sends the current branch.
+
+---
+
 ## How It Works
 
 When a **push** event or a `changedFiles` list is received:
@@ -21,10 +38,11 @@ When a **push** event or a `changedFiles` list is received:
 1. The changed files are extracted from `commits[].added/modified/removed` (GitHub and GitLab push events) or from a custom `changedFiles[]` list. No GitHub token is needed: Agnox never calls the GitHub API for Smart PR.
    - GitHub **pull request** and GitLab **merge request** payloads do not list changed files. They are acknowledged with `dispatched: false` and reason `pr_webhook_has_no_files`. For PR-level triggers, send `changedFiles` from your CI (see [Sending changedFiles from CI](#sending-changedfiles-from-ci)).
    - If the project has **Allowed branches**, a push from any other branch is acknowledged with reason `branch_filtered` (see [Branch filter](#branch-filter)).
-2. **CI context** (branch, commit SHA, PR URL) is extracted robustly from both event types with automatic fallbacks (`body.ref`, `body.after`, `body.head_commit.url`).
+2. **CI context** (branch, commit SHA, PR URL) is extracted robustly from both event types with automatic fallbacks (`body.ref`, `body.after`, `body.head_commit.url`). The [Public API](#api-key-cli-and-mcp-no-webhook) takes `branch`, `repository` and `commitSha` fields instead.
 3. If a **test manifest** exists for the project, the AI uses it for precise file-to-test mapping. Otherwise, it falls back to folder-level heuristics.
-4. A test execution is automatically queued using your project's Run Settings.
-5. The webhook response includes `{ taskId, targetFolder, reasoning, dispatchedAt }` — the `reasoning` field explains why that folder was selected.
+4. The **blast-radius safety net** widens the selection when shared files change (config, fixtures, `global-setup`, `package.json`, auth helpers). It adds the project's always-run patterns, or the whole suite when there are none.
+5. A test execution is automatically queued using your project's Run Settings.
+6. The response includes the `taskId`, the selected `targetPaths` and the `reasoning` (why those tests were selected). See [Webhook Response](#webhook-response).
 
 ---
 
@@ -43,7 +61,7 @@ When a **push** event or a `changedFiles` list is received:
    - **Events:** select **Just the push event**
    - Click **Add webhook**
 
-> **Push, not pull request:** GitHub *pull request* webhooks do not include changed files, so they never start a run. Use the push event, or send `changedFiles` from a workflow step for PR-level triggers:
+> **Push, not pull request:** GitHub *pull request* webhooks do not include changed files. They are acknowledged with `dispatched: false` and reason `pr_webhook_has_no_files`, and never start a run. Use the push event. For pull request triggers, run [`agnox smart-pr --from-git`](#api-key-cli-and-mcp-no-webhook) with an API key, or send `changedFiles` to the webhook from a workflow step:
 
 ### Sending changedFiles from CI
 
@@ -60,22 +78,6 @@ When a **push** event or a `changedFiles` list is received:
 ```
 
 The `ref`, `after` and `repository` fields are optional; they record the branch, commit and repository on the run and let the [branch filter](#branch-filter) apply.
-
-### Without a webhook: API key, CLI or MCP
-
-With an API key you need no webhook or webhook secret. [`POST /api/v1/smart-pr`](../api-reference/public-api-v1.md#smart-pr) makes the same selection. The [`agnox smart-pr`](../developer-tools/cli.md#agnox-smart-pr) command and the [`trigger_smart_pr`](../developer-tools/mcp-server.md) MCP tool call it. Add `--dry-run` (or `dryRun: true`) to preview the selected tests without queuing a run.
-
-```yaml
-# .github/workflows/smart-pr.yml (on: pull_request)
-- uses: actions/checkout@v4
-  with: { fetch-depth: 0 }
-- run: npx -y @agnox/mcp-server@latest smart-pr --from-git origin/${{ github.base_ref }}
-  env:
-    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
-    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
-```
-
-`--from-git` sends the changed files, the branch (on a pull request, `GITHUB_HEAD_REF`) and the `HEAD` commit, so the [branch filter](#branch-filter) applies.
 
 ### HMAC Signature Verification
 
@@ -100,6 +102,18 @@ Every GitHub delivery is validated using **`X-Hub-Signature-256`** HMAC verifica
 4. Under **Trigger**, check **Push events**.
 5. Click **Add webhook**.
 
+> **Merge request events** do not list changed files. They are acknowledged with `dispatched: false` and reason `pr_webhook_has_no_files`. For merge requests, run [`agnox smart-pr --from-git`](#api-key-cli-and-mcp-no-webhook) in a GitLab CI job:
+>
+> ```yaml
+> smart-pr:
+>   rules: [{ if: $CI_PIPELINE_SOURCE == "merge_request_event" }]
+>   script:
+>     - git fetch origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+>     - npx -y @agnox/mcp-server@latest smart-pr --from-git "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+> ```
+>
+> Store `AGNOX_API_KEY` (and `AGNOX_PROJECT_ID`) as masked CI/CD variables.
+
 ---
 
 ## Bitbucket Setup
@@ -119,6 +133,8 @@ Bitbucket webhook payloads do **not** list changed files, so send the file list 
           -H "X-Agnox-Webhook-Token: $AGNOX_WEBHOOK_SECRET" \
           -d "{\"changedFiles\": $FILES, \"repository\": {\"full_name\": \"$BITBUCKET_REPO_FULL_NAME\"}, \"pullrequest\": {\"source\": {\"branch\": {\"name\": \"$BITBUCKET_BRANCH\"}, \"commit\": {\"hash\": \"$BITBUCKET_COMMIT\"}}}}"
 ```
+
+Or skip the webhook secret: run `npx -y @agnox/mcp-server@latest smart-pr --from-git "origin/$BITBUCKET_PR_DESTINATION_BRANCH"` with `AGNOX_API_KEY` (see [API Key, CLI and MCP](#api-key-cli-and-mcp-no-webhook)).
 
 Store `AGNOX_PR_WEBHOOK_URL` and `AGNOX_WEBHOOK_SECRET` as secured repository variables. The `X-Event-Key` header labels the run as **Bitbucket**. A native Bitbucket webhook (**Repository Settings → Webhooks**, with the Webhook Secret in the **Secret** field) is authenticated and its branch, commit and PR link are recorded. Without a `changedFiles` list, though, the delivery is acknowledged with `dispatched: false` and nothing runs.
 
@@ -145,6 +161,58 @@ Like Bitbucket, Azure DevOps payloads do not list changed files. Send `changedFi
       -d "{\"changedFiles\": $FILES, \"eventType\": \"git.pullrequest.updated\", \"resource\": {\"pullRequestId\": $(System.PullRequest.PullRequestId), \"sourceRefName\": \"$(System.PullRequest.SourceBranch)\", \"lastMergeSourceCommit\": {\"commitId\": \"$(Build.SourceVersion)\"}}}"
   displayName: Agnox Smart PR Routing
 ```
+
+Or, with an API key instead of the webhook secret: `npx -y @agnox/mcp-server@latest smart-pr --from-git "origin/$(System.PullRequest.TargetBranchName)"`. The branch is read from `SYSTEM_PULLREQUEST_SOURCEBRANCH`.
+
+---
+
+## API Key, CLI and MCP (no webhook)
+
+With an API key you need no webhook and no webhook secret, on any Git provider or CI system. All three call [`POST /api/v1/smart-pr`](../api-reference/public-api-v1.md#smart-pr), which makes the same selection as the webhook.
+
+### Public API
+
+```bash
+curl -X POST https://api.agnox.dev/api/v1/smart-pr \
+  -H "x-api-key: $AGNOX_API_KEY" -H "Content-Type: application/json" \
+  -d '{ "changedFiles": ["src/checkout.ts"], "projectId": "<projectId>", "branch": "feature/checkout", "dryRun": true }'
+```
+
+- **Key:** a Developer or Admin API key.
+- **Rate limit:** 10 requests per minute per organization, the same as triggering a run.
+- **Body:** `changedFiles` (required: trimmed, deduplicated, first 500 used), `projectId`, `env`, `groupName`, `branch`, `repository`, `commitSha` and `dryRun`.
+- **Response:** `dispatched`, the selected `targetPaths` with `reasoning`, `routingReason` and `blastRadiusMode`. A queued run also returns its `taskId` and `url`.
+
+### CLI in CI or a terminal
+
+```yaml
+# .github/workflows/smart-pr.yml (on: pull_request)
+- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }
+- run: npx -y @agnox/mcp-server@latest smart-pr --from-git origin/${{ github.base_ref }}
+  env:
+    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+```
+
+- **`--from-git [base]`** sends the files of `git diff --name-only <base>...HEAD` (default base `origin/main`), the branch and the `HEAD` commit.
+- **Pull request checkouts:** these have a detached `HEAD`, so the branch comes from the CI (`GITHUB_HEAD_REF`, `CI_COMMIT_REF_NAME`…) and the [branch filter](#branch-filter) still applies.
+- **Committed changes only:** uncommitted edits are not part of the diff.
+- **Other options:** `--files a,b` sends a list instead, `--dry-run` previews the selection and `--json` prints the API answer.
+
+See [`agnox smart-pr`](../developer-tools/cli.md#agnox-smart-pr).
+
+### MCP tool
+
+The [`trigger_smart_pr`](../developer-tools/mcp-server.md#tools) tool lets a coding agent (Claude Code, Copilot, Cursor) preview or run Smart PR for its own changes.
+
+- **Input:** `changedFiles`, plus the optional fields of the Public API.
+- **Output:** `dispatched`, `executionId`, `selectedPaths`, `blastRadius` and `reasoning`.
+- **Recommended:** ask the agent for a `dryRun` first, then confirm the real run.
+
+### Dry run
+
+`dryRun: true` (or `--dry-run`) returns the selected tests and their reasoning. It queues nothing and does not count against the run quota. The AI selection still runs, so a dry run may spend your organization's AI tokens.
 
 ---
 
@@ -194,6 +262,7 @@ By default every branch can start a Smart PR run. To limit it, list the branches
 - `refs/heads/` is stripped from the pushed `ref` before matching. Tag pushes never match.
 - A delivery from any other branch answers `200` with `{ "dispatched": false, "reason": "branch_filtered", "branch": "<branch>" }` and starts nothing.
 - An empty list allows all branches. A `changedFiles` POST that names no branch is not filtered.
+- [`POST /api/v1/smart-pr`](#api-key-cli-and-mcp-no-webhook) and `agnox smart-pr` are filtered only when they send a `branch`. `agnox smart-pr --from-git` sends the current branch, and `--branch` overrides it. Their answer is `{ "dispatched": false, "dryRun": …, "reason": "branch_filtered", "branch": "<branch>" }`.
 - The filter belongs to the project the webhook resolves to, so use `?projectId=` when the organization has more than one project.
 
 ---
@@ -236,12 +305,20 @@ Manifests are kept per project, so projects in the same organization never share
 
 ```json
 {
-  "taskId": "abc123",
-  "targetFolder": "tests/api",
-  "reasoning": "Changed files include API route handlers; routing to API test folder.",
-  "dispatchedAt": "2026-03-04T10:00:00.000Z"
+  "success": true,
+  "data": {
+    "taskId": "pr-1764…",
+    "targetFolder": "tests/api",
+    "targetPaths": ["tests/api"],
+    "routingReason": "ai_selected",
+    "reasoning": "Changed files include API route handlers; routing to API test folder.",
+    "blastRadiusMode": "normal",
+    "dispatchedAt": "2026-03-04T10:00:00.000Z"
+  }
 }
 ```
+
+`targetPaths` of `["all"]` runs the whole suite. `blastRadiusMode: "high"` means shared files widened the selection. For the Public API's answer, see [Smart PR in the Public API](../api-reference/public-api-v1.md#smart-pr).
 
 A delivery that starts nothing still answers `200`, with `dispatched: false` and a `reason`: `branch_filtered` (with `branch`), `pr_webhook_has_no_files` (with a `hint`), or a sentence for other payloads without a file list.
 
@@ -250,5 +327,9 @@ A delivery that starts nothing still answers `200`, with `dispatched: false` and
 ## Related
 
 - [AI Configuration & BYOK →](./configuration)
+- [Public API v1: Smart PR →](../api-reference/public-api-v1.md#smart-pr)
+- [CI & Webhooks API: PR webhook →](../api-reference/ci-and-webhooks.md#post-apiwebhookscipr)
+- [Agnox CLI: `agnox smart-pr` →](../developer-tools/cli.md#agnox-smart-pr)
+- [MCP Server: `trigger_smart_pr` →](../developer-tools/mcp-server.md#tools)
 - [GitHub Actions Integration →](../integrations/github-actions)
 - [Running Executions →](../core-features/executions)

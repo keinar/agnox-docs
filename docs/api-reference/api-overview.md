@@ -129,6 +129,7 @@ Clients are automatically joined to `org:<organizationId>` — events are broadc
 | Category | Base Path | Reference |
 |----------|-----------|-----------|
 | **API Keys, CI Trigger & PR Webhook** | `/api/auth/api-keys`, `/api/ci/trigger`, `/api/webhooks/ci/pr` | [CI & Webhooks API →](./ci-and-webhooks) |
+| **Public API v1** (API key; includes Smart PR at `POST /api/v1/smart-pr`) | `/api/v1` | [Public API v1 →](./public-api-v1) |
 | **Authentication** | `/api/auth` | [Auth API →](./authentication) |
 | **Organizations** | `/api/organization` | [Organizations API →](./organizations) |
 | **Users** | `/api/users` | [Users API →](./users) |
