@@ -98,6 +98,7 @@ Results go to stdout and diagnostics to stderr, so you can pipe `--json` output 
 | `agnox runs list` | Table of recent runs |
 | `agnox runs failures <taskId>` | Failed tests of one run |
 | `agnox trigger` | Start a hosted run, and optionally wait for it to finish |
+| `agnox smart-pr` | Smart PR with the API key: the AI selects the tests for your changed files (from `git diff` or a list) and Agnox runs only those, or previews the selection with `--dry-run` |
 | `agnox report upload` | Upload JUnit XML or Allure results as a run |
 | `agnox gate check` | Release Readiness Gate: `READY`, `REVIEW_REQUIRED` or `BLOCKED` for CI |
 | `agnox audit pr` | PR Test Auditor: flags focused or skipped tests, hard waits, forced clicks and weakened assertions in a pull request diff (no API key needed) |
@@ -146,7 +147,7 @@ Checks, in order:
 | API key | A key is found (environment, `.env` or `agnox login`) and the API accepts it |
 | Project | `--project`, `AGNOX_PROJECT_ID` or the project in `.mcp.json` is visible to the key |
 | Config files | Each of `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and `~/.copilot/mcp-config.json` that exists parses (JSONC is fine), has a valid `agnox` entry for that client's schema, and no repository file holds an API key |
-| MCP handshake | The server answers `initialize` and lists all 14 tools over stdio |
+| MCP handshake | The server answers `initialize` and lists all 15 tools over stdio |
 
 Each problem prints a one-line fix. Exit code `0` when nothing fails, `1` otherwise.
 
@@ -211,6 +212,49 @@ agnox trigger --image ghcr.io/acme/e2e:latest \
 # Started run run-k3j2; waiting for it to finish…
 # Run run-k3j2 PASSED — 120 passed, 0 failed in 4m 10s
 ```
+
+### `agnox smart-pr`
+
+```bash
+agnox smart-pr (--files <a,b,...> | --from-git [base]) [--project-id <id>] [--env <prod|staging|dev>]
+               [--group <name>] [--branch <name>] [--repository <name>] [--commit-sha <sha>]
+               [--dry-run] [--json]
+```
+
+Runs [Smart PR](../ai-capabilities/pr-routing.md) with your API key and calls [`POST /api/v1/smart-pr`](../api-reference/public-api-v1.md#smart-pr). It needs no webhook secret. The AI selects the tests that cover the changed files, and Agnox queues an Agnox Hosted run of only those tests.
+
+| Option | Description |
+|---|---|
+| `--files <a,b,...>` | Comma-separated changed files, relative to the repository root |
+| `--from-git [base]` | Read the changed files from `git diff --name-only <base>...HEAD` (default base `origin/main`), with the current branch and the `HEAD` commit. Accepts `--from-git <base>` or `--from-git=<base>` |
+| `--project-id <id>` | Project whose run settings and tests to use (default `AGNOX_PROJECT_ID`, else the organization's first project). `--project` works too |
+| `--env <env>` | Target URL: `prod`, `staging` or `dev` (default staging, else dev, else prod) |
+| `--group <name>` | Run group (default `Smart-PR-Run`) |
+| `--branch <name>` | Branch of the change. It is checked against the project's Smart PR branch filter. With `--from-git`, the default is the current branch. A detached CI checkout uses the CI's branch variable (`GITHUB_HEAD_REF`, `CI_COMMIT_REF_NAME`…), or sends no branch |
+| `--repository <name>` | Repository, e.g. `acme/shop` (default `GITHUB_REPOSITORY` or `CI_PROJECT_PATH`) |
+| `--commit-sha <sha>` | Commit of the change (with `--from-git`, the default is `HEAD`) |
+| `--dry-run` | Preview the selection. Nothing is queued and the run quota is not used. The AI selection still runs |
+| `--json` | Print the API answer as JSON |
+
+Use exactly one of `--files` or `--from-git`. `--from-git` compares commits, so uncommitted edits are not included: commit them first, or list them with `--files`. When the git range has no changed files, the command prints that and exits 0 without calling Agnox.
+
+```bash
+agnox smart-pr --from-git --dry-run
+# Smart PR preview (dry run): nothing was queued.
+# Changed files:  2
+# Selected tests: 1 path
+#   tests/checkout
+# Routing:        ai_selected
+# Reasoning:      checkout.ts is covered by the checkout specs
+# Environment:    staging
+
+agnox smart-pr --from-git origin/develop --env staging
+# Smart PR run pr-1764… queued.
+# …
+# Run:            https://agnox.dev/dashboard?drawerId=pr-1764…
+```
+
+When the branch is outside the project's branch filter, the command prints `Not dispatched: …` and exits 0. In GitHub Actions, check out with `fetch-depth: 0` so that `origin/main` exists for `--from-git`.
 
 ### `agnox report upload`
 

@@ -60,6 +60,7 @@ List endpoints take `limit` (1–100, default 25; larger values are clamped to 1
 | 403 | `FORBIDDEN`, `ENTITLEMENT_REQUIRED`, `FEATURE_DISABLED`, `EXTERNAL_CI_DISABLED` | The key's role may not do this, the plan does not include the capability (the body names `feature` and `requiredPlan`), the feature is off for the organization, or a quota is reached |
 | 404 | `NOT_FOUND`, `NOTHING_TO_EXPORT` | Not found in your organization (another organization's ids are always 404) |
 | 409 | `CONFLICT` | The cycle cannot take the run |
+| 422 | `RUN_SETTINGS_MISSING` | Smart PR: the project has no run settings (Docker image) yet |
 | 429 | | Rate limited |
 
 ## Rate limits
@@ -70,6 +71,7 @@ Limits are counted per organization, so every key in an organization shares one 
 |---|---|
 | All `/api/v1` endpoints | 100 requests per minute per organization |
 | `POST /api/v1/executions` (trigger a run) | Also 10 per minute per organization |
+| `POST /api/v1/smart-pr` (Smart PR run or dry run) | Also 10 per minute per organization |
 | `POST /api/v1/reports` (upload a report) | Also 100 per minute per organization, so each shard of a sharded CI run can upload its own report |
 | Failed authentication (missing or invalid key) | 30 per minute per client IP address |
 
@@ -96,6 +98,7 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/projects` | Projects: `id`, `name`, `slug` |
 | GET | `/api/v1/executions` | Runs, newest first, each with its `runName` and `groupName`. Filters: `projectId`, `status` (comma-separated), `groupName` |
 | POST | `/api/v1/executions` | Trigger a run. Same body as `POST /api/ci/trigger`. `201 { taskId, cycleId? }` |
+| POST | `/api/v1/smart-pr` | [Smart PR](../ai-capabilities/pr-routing.md) for a list of changed files, with the API key (no webhook secret): the AI selects the tests and the run is queued, or previewed with `dryRun`. Developer or Admin key. See [Smart PR](#smart-pr) |
 | GET | `/api/v1/executions/{taskId}` | One run with its counts |
 | POST | `/api/v1/reports` | Upload JUnit XML or Allure results as a finished run. `201 { taskId, status, format, summary, … }`. Developer or Admin key |
 | GET | `/api/v1/executions/{taskId}/failures` | Failed tests with error, signature, file, test key, linked test case and page context |
@@ -118,6 +121,43 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/projects/{projectId}/release-readiness/policy` | The project's release gate policy, its defaults and the customized fields |
 | PATCH | `/api/v1/projects/{projectId}/release-readiness/policy` | Change the release gate policy; `null` resets a field. Developer or Admin key |
 | GET | `/api/v1/quality/area-history` | Quality history of a spec file, folder or keyword. `projectId` and `pathOrPattern` (required), `days` (1–30, default 30) |
+
+### Smart PR
+
+`POST /api/v1/smart-pr` runs [Smart PR](../ai-capabilities/pr-routing.md) from anything that holds an API key: a CI step, a script, [`agnox smart-pr`](../developer-tools/cli.md#agnox-smart-pr) or the [`trigger_smart_pr`](../developer-tools/mcp-server.md) MCP tool. It makes the same selection as the [PR webhook](./ci-and-webhooks.md), but needs no webhook secret. The AI maps the changed files to test paths, and the blast-radius safety net widens the run when shared files such as config, fixtures or `package.json` change. The run is then queued on Agnox Hosted.
+
+| Field | Description |
+|---|---|
+| `changedFiles` | **Required.** Paths relative to the repository root. Paths are trimmed and deduplicated, and the first 500 are used. At least one is needed, and each can be at most 1,024 characters |
+| `projectId` | Project whose run settings and test manifest to use. Default: the organization's first project |
+| `env` | Target URL: `prod`, `staging` or `dev` (`production` and `development` are accepted too). Default: staging, else dev, else prod |
+| `groupName` | Run group. Default `Smart-PR-Run` |
+| `branch` | Branch of the change. It is checked against the project's Smart PR branch filter; without `branch`, the filter does not apply |
+| `repository`, `commitSha` | Stored on the run as its CI context |
+| `dryRun` | `true` returns the selection without queuing a run or counting against the run quota. Default `false` |
+
+```bash
+curl -X POST https://api.agnox.dev/api/v1/smart-pr   -H "x-api-key: $AGNOX_API_KEY" -H "Content-Type: application/json"   -d '{ "changedFiles": ["src/checkout.ts", "src/cart.ts"], "branch": "feature/checkout", "dryRun": true }'
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "dispatched": false, "dryRun": true, "reason": "dry_run",
+    "projectId": "64f…", "targetPaths": ["tests/checkout", "tests/cart"], "targetFolder": "tests/checkout tests/cart",
+    "routingReason": "ai_selected", "reasoning": "checkout.ts and cart.ts are covered by…",
+    "blastRadiusMode": "normal", "environment": "staging", "changedFiles": 2
+  }
+}
+```
+
+Without `dryRun`, `dispatched` is `true` and the answer adds `taskId`, `url` (the run in the Dashboard) and `dispatchedAt`. A `branch` outside the project's filter answers `200` with `{ "dispatched": false, "reason": "branch_filtered", "branch": "…" }`.
+
+- The AI selection runs on a dry run too, so a dry run may spend your organization's AI tokens.
+- It needs the Smart PR capability of your plan (`403 ENTITLEMENT_REQUIRED`) and **Smart PR Routing** turned on (`403 FEATURE_DISABLED`).
+- A project without run settings answers `422 RUN_SETTINGS_MISSING`.
+- A real run counts against the run quota.
 
 ### Upload a report
 

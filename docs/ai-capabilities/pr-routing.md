@@ -61,6 +61,22 @@ When a **push** event or a `changedFiles` list is received:
 
 The `ref`, `after` and `repository` fields are optional; they record the branch, commit and repository on the run and let the [branch filter](#branch-filter) apply.
 
+### Without a webhook: API key, CLI or MCP
+
+With an API key you need no webhook or webhook secret. [`POST /api/v1/smart-pr`](../api-reference/public-api-v1.md#smart-pr) makes the same selection. The [`agnox smart-pr`](../developer-tools/cli.md#agnox-smart-pr) command and the [`trigger_smart_pr`](../developer-tools/mcp-server.md) MCP tool call it. Add `--dry-run` (or `dryRun: true`) to preview the selected tests without queuing a run.
+
+```yaml
+# .github/workflows/smart-pr.yml (on: pull_request)
+- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }
+- run: npx -y @agnox/mcp-server@latest smart-pr --from-git origin/${{ github.base_ref }}
+  env:
+    AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+    AGNOX_PROJECT_ID: ${{ vars.AGNOX_PROJECT_ID }}
+```
+
+`--from-git` sends the changed files, the branch (on a pull request, `GITHUB_HEAD_REF`) and the `HEAD` commit, so the [branch filter](#branch-filter) applies.
+
 ### HMAC Signature Verification
 
 Every GitHub delivery is validated using **`X-Hub-Signature-256`** HMAC verification before any processing occurs:

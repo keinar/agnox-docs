@@ -18,7 +18,7 @@ sidebar_position: 1
 
 The package also ships the [Agnox Quality skill](#agnox-quality-skill): a ready-made workflow and set of guardrails for Claude Code, Cursor and Codex.
 
-The current version is **2.6.1**, with **14 tools**. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check) and [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
+The current version is **2.6.1**, with **15 tools**. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check) and [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
 
 ---
 
@@ -64,7 +64,7 @@ The dashboard's **Get started in 60 seconds** card shows the same command with `
 It finishes with a summary like this:
 
 ```text
-Agnox is connected — 14 MCP tools verified.
+Agnox is connected — 15 MCP tools verified.
   Files:     .mcp.json, CLAUDE.md (no API key inside; commit them)
   Try it:    ask your agent "Why did the latest Agnox run fail, and how do I fix it?"
   Teammates: after git pull, run  npx -y @agnox/mcp-server@latest login
@@ -89,7 +89,7 @@ npx -y @agnox/mcp-server@latest doctor
 It checks the API key, project access and the MCP config files, then starts the server and runs a live handshake: it negotiates `2025-11-25` with `initialize`, lists the tools, and probes `server/discover` for the stateless versions. A healthy result looks like this:
 
 ```text
-  PASS  MCP handshake: initialize + tools/list OK, 14 tools (protocol 2025-11-25; stateless 2026-07-28)
+  PASS  MCP handshake: initialize + tools/list OK, 15 tools (protocol 2025-11-25; stateless 2026-07-28)
 ```
 
 A server older than 2.6.0 does not answer `server/discover`; `doctor` treats the probe as optional and leaves out the `stateless` note.
@@ -153,7 +153,7 @@ Commit a `.mcp.json` at the repository root. Claude Code reads it, and so do VS 
 }
 ```
 
-Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 14 tools are listed.
+Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 15 tools are listed.
 
 To add the server only for yourself instead of the repository:
 
@@ -296,9 +296,10 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | `toggle_test_quarantine` | Write | Quarantine a test (its failures stop failing the run) or release it. Address it by `testCaseId`, or by `testKey` from `get_execution_failures`. By key, the test case is created if it doesn't exist yet. | `quarantined` (required), `testCaseId?` (id or `AG-TC-12`), `testKey?`, `projectId?`, `title?` (needed when creating), `file?` |
 | `list_automation_candidates` | Read | Manual test cases worth automating next, best first, with score, priority, reasons and manual run and failure counts. Cases marked not automatable, or in an excluded suite, are left out unless `includeExcluded` is `true`; each is then returned with its `exclusion` and must not be automated. Page with `offset` (cases to skip): the summary says which range was returned, such as `11-20 of 42`. No AI tokens. | `projectId?`, `folder?`, `minPriority?`, `limit?` (1–20, default 10), `offset?` (default 0), `includeExcluded?` (default `false`) |
 | `get_automation_brief` | Read | What is needed to automate the chosen test cases: steps, preconditions, history, repository and how to name the tests. Call it after `list_automation_candidates`. A case excluded from the planner is still returned when you ask for it by key or id. No AI tokens. | `caseKeys` or `testCaseIds` (at most 20), `projectId?` |
+| `trigger_smart_pr` | Write (AI) | [Smart PR](../ai-capabilities/pr-routing.md) from local changes, with the API key. Give it the changed files, for example from `git diff --name-only origin/main...HEAD`. The AI selects the tests that cover them, and the blast-radius safety net widens the selection when shared files change. Agnox then queues an Agnox Hosted run of only those tests. Returns `dispatched`, `executionId` (the run's `taskId`, for `get_execution_failures`), `selectedPaths` (`["all"]` is the whole suite), `blastRadius`, `reasoning`, `routingReason` and the run `url`. With `dryRun: true` nothing is queued and no run quota is used. With `branch`, the project's Smart PR branch filter applies (`reason: branch_filtered`). The AI selection may spend your organization's AI tokens, also on a dry run. Needs Smart PR Routing. | `changedFiles` (required), `projectId?`, `env?` (`prod`, `staging`, `dev`, `production`, `development`), `groupName?`, `branch?`, `repository?`, `commitSha?`, `dryRun?` (default `false`) |
 | `sync_test_cases` | Write | Register automated tests found in the code as Agnox test cases, so they can be tracked and quarantined before their first run. A title that starts with a manual test case key (`AG-TC-12: …`) turns that case into the automated one. Idempotent. | `tests` (required, at most 500): `[{ file, titlePath }]`, `projectId?` |
 
-Write tools need a Developer or Admin key. With a Viewer key they return a readable permission error. `get_rca_analysis` is marked as not read-only because it may spend your organization's AI tokens and saves the diagnosis on the run; it never deletes anything.
+Write tools need a Developer or Admin key. With a Viewer key they return a readable permission error. `get_rca_analysis` is marked as not read-only because it may spend your organization's AI tokens and saves the diagnosis on the run; it never deletes anything. `trigger_smart_pr` starts test runs, so ask for a `dryRun` first and confirm before a real run.
 
 ### Results
 
@@ -316,7 +317,7 @@ Every tool returns a one-line summary followed by compact JSON:
 
 ### Structured output
 
-Every tool except `toggle_test_quarantine` and `sync_test_cases` (the two that change Agnox data and return text only) declares an `outputSchema` and returns `structuredContent` next to the text. `structuredContent` is the same `{ "untrusted_data": … }` object as the JSON in the text block, so a client can read typed fields instead of parsing text, and the prompt-injection boundary holds in both.
+Every tool except `toggle_test_quarantine`, `sync_test_cases` and `trigger_smart_pr` (the ones that change Agnox data or start runs, and return text only) declares an `outputSchema` and returns `structuredContent` next to the text. `structuredContent` is the same `{ "untrusted_data": … }` object as the JSON in the text block, so a client can read typed fields instead of parsing text, and the prompt-injection boundary holds in both.
 
 - The envelope is strict: an object with `untrusted_data` and nothing else.
 - The payload is described, not locked down: properties are typed (nullable where the API can send `null`), none are required, enums are open and objects accept new properties. A newer Agnox API that adds a field or a classification never turns a good answer into a schema error.
@@ -367,6 +368,12 @@ The assistant calls `audit_pr_tests`, fixes each finding (a fixed sleep becomes 
 > *"Is last night's failure one problem or many?"*
 
 `list_failure_clusters` with `{ "days": 1 }` groups failures by signature. When one cluster hits most of the failing tests, it's usually a shared cause, such as an expired login or a down service, rather than many separate bugs.
+
+### Preview Smart PR for your local changes
+
+> *"Which tests would Smart PR run for my changes? Run them if it looks right."*
+
+The assistant runs `git diff --name-only origin/main...HEAD`. It then calls `trigger_smart_pr` with those `changedFiles` and `dryRun: true`, and shows you `selectedPaths`, `blastRadius` and `reasoning`. Once you confirm, it calls the tool again without `dryRun` and follows the run with `executionId`. From a terminal or CI, [`agnox smart-pr --from-git`](./cli.md#agnox-smart-pr) does the same.
 
 ### Quarantine a flaky test
 

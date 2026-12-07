@@ -46,7 +46,7 @@ claude mcp add agnox \
   -- npx -y @agnox/mcp-server
 ```
 
-For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes 14 tools:
+For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes 15 tools:
 
 | Tool | Used for |
 |---|---|
@@ -64,6 +64,7 @@ For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the
 | `list_automation_candidates` | Manual test cases worth automating next, ranked |
 | `get_automation_brief` | Steps, history and naming rule to automate the chosen cases |
 | `sync_test_cases` | Register automated specs as Agnox test cases, and promote the manual cases they name |
+| `trigger_smart_pr` | Preview (`dryRun`) or run the tests Smart PR selects for the agent's changed files |
 
 **Agnox Quality skill.** Install the workflow and guardrails this playbook describes, so the agent follows them without being reminded:
 
