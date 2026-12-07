@@ -19,6 +19,34 @@ Not sure which to pick? [External CI vs. Agnox Hosted →](../integrations/agnox
 
 ---
 
+## Plans and Execution Modes
+
+External CI is included on every plan. Agnox Hosted needs the **Starter** plan or above, and so does Hybrid, which includes it.
+
+| Plan | External CI | Agnox Hosted | Hybrid |
+|------|-------------|--------------|--------|
+| **Free** | ✅ | — | — |
+| **Starter, Team, Business, Enterprise** | ✅ | ✅ | ✅ |
+
+On **Free**, the onboarding question shows Agnox Hosted and Hybrid with an *Available on Starter* badge, and only External CI can be selected. A mode works only when the plan includes it **and** it is switched on for the organization: switching a mode on never unlocks one the plan does not include.
+
+Other capabilities follow the same two layers, a plan entitlement and, where one exists, an organization switch:
+
+| Capability | Lowest plan | Organization switch |
+|------------|-------------|---------------------|
+| External CI reporting, stability insights, test cases, test cycles, import / export | Free | Test Cases and Test Cycles in **Settings → Features** |
+| AI features (with your own AI key) | Free | One switch per feature in **Settings → Features** |
+| Agnox Hosted execution | Starter | Execution mode |
+| Quarantine & Release Readiness Gate | Starter | Auto-quarantine is opt-in per project |
+| Issue trackers (Jira, Linear, Monday.com), Smart PR Routing, Public API & MCP server | Starter | Smart PR Routing in **Settings → Features** |
+| Automation Planner | Team | **Settings → Features → AI Features** |
+| Audit logs | Business | — |
+| SSO | Enterprise | — |
+
+The full plan table, with prices and quotas, is in [Team, Billing & API Keys](./organization.md#plan-comparison).
+
+---
+
 ## Choosing a Mode During Onboarding
 
 The first time an **Org Admin** opens a new organization, Agnox asks **"How will your team run tests?"** with three choices: **External CI**, **Agnox Hosted** and **Both (Hybrid)**.

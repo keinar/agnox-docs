@@ -39,7 +39,7 @@
 }
 
 .heroTitle {
-  font-size: 4rem;
+  font-size: 3.4rem;
   font-weight: 800;
   color: #ffffff;
   margin-bottom: 1.5rem;
@@ -57,8 +57,8 @@
 .heroSubtitle {
   font-size: 1.25rem;
   color: rgba(255, 255, 255, 0.6);
-  max-width: 640px;
-  margin: 0 auto 2.5rem;
+  max-width: 720px;
+  margin: 0 auto 2rem;
   line-height: 1.75;
 }
 
@@ -336,12 +336,14 @@
 }
 
 .featureCard {
+  display: block;
+  color: inherit !important;
+  text-decoration: none !important;
   background: linear-gradient(135deg, rgba(103, 120, 214, 0.07) 0%, rgba(103, 120, 214, 0.02) 100%);
   border: 1px solid rgba(103, 120, 214, 0.13);
   border-radius: 16px;
   padding: 2rem 1.75rem;
   height: 100%;
-  margin-bottom: 1.5rem;
   transition: all 0.3s ease;
 }
 
@@ -496,26 +498,37 @@
 }
 
 /* ─────────────────────────────────────────
-   SHOWCASE SECTION
+   HERO COMMAND (setup one-liner)
    ───────────────────────────────────────── */
-.showcase {
-  background-color: #0d1117;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+.heroCode {
+  background: rgba(103, 120, 214, 0.16);
+  color: #c5cdff;
+  border: 1px solid rgba(103, 120, 214, 0.3);
+  font-size: 0.95em;
 }
 
-.showcaseRow {
-  align-items: center;
-  margin-bottom: 6rem;
+.heroCommand {
+  max-width: 560px;
+  margin: 0 auto 2rem;
+  text-align: left;
 }
 
-.showcaseRow:last-child {
-  margin-bottom: 0;
+.heroCommand :global(.theme-code-block) {
+  margin-bottom: 0.6rem;
+  border: 1px solid rgba(103, 120, 214, 0.35);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
-.showcaseText {
-  padding: 1.5rem 0;
+.heroCommandNote {
+  font-size: 0.875rem;
+  color: rgba(255, 255, 255, 0.5);
+  text-align: center;
+  margin: 0;
 }
 
+/* ─────────────────────────────────────────
+   SHARED: BADGE + CHECK LIST
+   ───────────────────────────────────────── */
 .showcaseBadge {
   display: inline-block;
   background: rgba(103, 120, 214, 0.14);
@@ -530,34 +543,23 @@
   margin-bottom: 1.25rem;
 }
 
-.showcaseHeading {
-  font-size: 2rem !important;
-  font-weight: 800 !important;
-  line-height: 1.2 !important;
-  margin-bottom: 1rem !important;
-  color: #ffffff !important;
-}
-
-.showcaseBody {
-  font-size: 1rem;
-  color: rgba(255, 255, 255, 0.6);
-  line-height: 1.8;
-  margin-bottom: 1.5rem;
-}
-
 .showcaseList {
   list-style: none;
   padding: 0;
-  margin: 0 0 2rem;
+  margin: 0 0 1.5rem;
 }
 
 .showcaseList li {
   font-size: 0.9375rem;
   color: rgba(255, 255, 255, 0.65);
-  line-height: 1.7;
+  line-height: 1.65;
   margin-bottom: 0.5rem;
   padding-left: 1.25rem;
   position: relative;
+}
+
+.showcaseList code {
+  white-space: nowrap;
 }
 
 .showcaseList li::before {
@@ -568,18 +570,196 @@
   font-weight: 700;
 }
 
-.showcaseImageWrapper {
-  padding: 1.75rem;
-  border-radius: 20px;
-  background: linear-gradient(135deg, rgba(103, 120, 214, 0.07) 0%, rgba(103, 120, 214, 0.02) 100%);
-  border: 1px solid rgba(103, 120, 214, 0.12);
+/* ─────────────────────────────────────────
+   AGENT WORKFLOW
+   ───────────────────────────────────────── */
+.workflow {
+  padding: 5.5rem 0;
+  background-color: #0d1117;
 }
 
-.showcaseImage {
+.workflowRow {
+  align-items: center;
+}
+
+.workflowSteps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.workflowStep {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  margin-bottom: 1.5rem;
+}
+
+.workflowStep:last-child {
+  margin-bottom: 0;
+}
+
+.workflowStepNumber {
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: #ffffff;
+  background: linear-gradient(135deg, #4e5ba6 0%, #6778d6 100%);
+}
+
+.workflowStepTitle {
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  color: #ffffff !important;
+  margin: 0.2rem 0 0.35rem !important;
+}
+
+.workflowStepDesc {
+  font-size: 0.925rem;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 1.65;
+  margin: 0;
+}
+
+.transcript {
+  margin: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0a0d14;
+  border: 1px solid rgba(103, 120, 214, 0.25);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+}
+
+.transcriptBar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.7rem 1rem;
+  background: rgba(255, 255, 255, 0.04);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.transcriptBar span {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.transcriptBar em {
+  margin-left: 0.6rem;
+  font-style: normal;
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.transcriptBody {
+  padding: 1.25rem 1.25rem 0.5rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+.transcriptBody p {
+  margin: 0 0 0.9rem;
+}
+
+.transcriptUser {
+  color: #ffffff;
+  background: rgba(103, 120, 214, 0.18);
   border-radius: 10px;
-  width: 100%;
-  display: block;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+  padding: 0.6rem 0.85rem;
+  margin-left: 2.5rem !important;
+}
+
+.transcriptTool {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.78rem;
+  color: #8f9ce8;
+}
+
+.transcriptAgent {
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.transcriptCaption {
+  padding: 0 1.25rem 0.9rem;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* ─────────────────────────────────────────
+   FEATURE PILLARS
+   ───────────────────────────────────────── */
+.pillarGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.pillarCard {
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, rgba(103, 120, 214, 0.07) 0%, rgba(103, 120, 214, 0.02) 100%);
+  border: 1px solid rgba(103, 120, 214, 0.13);
+  border-radius: 16px;
+  padding: 2rem 1.75rem 1.75rem;
+  transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.pillarCard:hover {
+  border-color: rgba(103, 120, 214, 0.3);
+  box-shadow: 0 16px 48px rgba(103, 120, 214, 0.1);
+}
+
+.pillarHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.pillarHeader .featureIcon {
+  margin-bottom: 0;
+}
+
+.pillarEyebrow {
+  font-family: var(--ifm-font-family-monospace);
+  font-size: 0.75rem;
+  color: #a8b4f0;
+  background: rgba(103, 120, 214, 0.12);
+  border: 1px solid rgba(103, 120, 214, 0.25);
+  border-radius: 6px;
+  padding: 0.2rem 0.55rem;
+}
+
+.pillarLink {
+  margin-top: auto;
+  font-weight: 600;
+  color: #a8b4f0;
+}
+
+.pillarLink:hover {
+  color: #c5cdff;
+}
+
+/* ─────────────────────────────────────────
+   MORE FEATURES
+   ───────────────────────────────────────── */
+.moreFeatures {
+  padding: 5.5rem 0;
+  background-color: #0d1117;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.featureCol {
+  margin-bottom: 1.5rem;
 }
 
 /* ─────────────────────────────────────────
@@ -660,21 +840,126 @@
   color: rgba(0, 0, 0, 0.45);
 }
 
-[data-theme='light'] .showcase {
-  background-color: #ffffff;
-  border-top-color: rgba(0, 0, 0, 0.07);
-}
-
-[data-theme='light'] .showcaseHeading {
-  color: #1a1f36 !important;
-}
-
-[data-theme='light'] .showcaseBody {
-  color: rgba(0, 0, 0, 0.6);
+[data-theme='light'] .showcaseBadge {
+  background: rgba(78, 91, 166, 0.1);
+  color: #4e5ba6;
+  border-color: rgba(78, 91, 166, 0.3);
 }
 
 [data-theme='light'] .showcaseList li {
   color: rgba(0, 0, 0, 0.65);
+}
+
+[data-theme='light'] .buttonSecondary {
+  border-color: rgba(78, 91, 166, 0.45) !important;
+  color: #4e5ba6 !important;
+}
+
+[data-theme='light'] .buttonSecondary:hover {
+  background: rgba(78, 91, 166, 0.08) !important;
+  border-color: #4e5ba6 !important;
+  color: #3d4889 !important;
+}
+
+[data-theme='light'] .showcaseList li::before {
+  color: #4e5ba6;
+}
+
+[data-theme='light'] .heroCode {
+  background: rgba(78, 91, 166, 0.1);
+  color: #3d4889;
+  border-color: rgba(78, 91, 166, 0.25);
+}
+
+[data-theme='light'] .heroCommand :global(.theme-code-block) {
+  border-color: rgba(78, 91, 166, 0.25);
+  box-shadow: 0 8px 24px rgba(78, 91, 166, 0.12);
+}
+
+[data-theme='light'] .heroCommandNote {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme='light'] .workflow {
+  background-color: #ffffff;
+}
+
+[data-theme='light'] .workflowStepTitle {
+  color: #1a1f36 !important;
+}
+
+[data-theme='light'] .workflowStepDesc {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+[data-theme='light'] .transcript {
+  background: #ffffff;
+  border-color: rgba(78, 91, 166, 0.2);
+  box-shadow: 0 16px 48px rgba(78, 91, 166, 0.12);
+}
+
+[data-theme='light'] .transcriptBar {
+  background: #f3f4fa;
+  border-bottom-color: rgba(0, 0, 0, 0.06);
+}
+
+[data-theme='light'] .transcriptBar span {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+[data-theme='light'] .transcriptBar em {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='light'] .transcriptUser {
+  color: #1a1f36;
+  background: rgba(78, 91, 166, 0.1);
+}
+
+[data-theme='light'] .transcriptTool {
+  color: #4e5ba6;
+}
+
+[data-theme='light'] .transcriptAgent {
+  color: rgba(0, 0, 0, 0.75);
+}
+
+[data-theme='light'] .transcriptCaption {
+  color: rgba(0, 0, 0, 0.4);
+}
+
+[data-theme='light'] .pillarCard {
+  background: #ffffff;
+  border-color: rgba(78, 91, 166, 0.15);
+}
+
+[data-theme='light'] .pillarCard:hover {
+  border-color: rgba(78, 91, 166, 0.3);
+  box-shadow: 0 16px 48px rgba(78, 91, 166, 0.1);
+}
+
+[data-theme='light'] .pillarEyebrow {
+  color: #3d4889;
+  background: rgba(78, 91, 166, 0.08);
+  border-color: rgba(78, 91, 166, 0.2);
+}
+
+[data-theme='light'] .pillarLink {
+  color: #4e5ba6;
+}
+
+[data-theme='light'] .pillarLink:hover {
+  color: #3d4889;
+}
+
+[data-theme='light'] .moreFeatures {
+  background-color: #ffffff;
+  border-top-color: rgba(0, 0, 0, 0.07);
+}
+
+[data-theme='light'] .featureCard {
+  background: #ffffff;
+  border-color: rgba(78, 91, 166, 0.15);
 }
 
 /* ─────────────────────────────────────────
@@ -713,17 +998,16 @@
     max-width: 280px;
   }
 
-  .showcaseRow {
-    flex-direction: column;
-    margin-bottom: 3.5rem;
+  .pillarGrid {
+    grid-template-columns: 1fr;
   }
 
-  .showcaseImageWrapper {
-    margin-top: 1.5rem;
+  .transcript {
+    margin-top: 2rem;
   }
 
-  .showcaseHeading {
-    font-size: 1.6rem !important;
+  .heroCommand {
+    max-width: 100%;
   }
 }
 
@@ -739,6 +1023,14 @@
 
   .heroTitle {
     font-size: 2rem;
+  }
+
+  .sectionTitle {
+    font-size: 1.75rem !important;
+  }
+
+  .transcriptUser {
+    margin-left: 0 !important;
   }
 
   .statValue {

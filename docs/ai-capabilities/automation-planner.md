@@ -29,10 +29,12 @@ The **Automation Planner** shows which manual test cases to automate next, and g
 Some test cases need a person or real hardware: pairing a device, a firmware update over the air, a battery test. Exclude them so they stop showing up as candidates. Test Managers (Admin, Developer and Manual Tester roles) can change exclusions; every role sees them.
 
 - **One or more test cases:** select them and click **Mark as Not Automatable** in the bar at the bottom. A short reason, such as `Hardware / Manual-only`, is optional. A single case can also be marked from the ⊘ button on its row.
-- **A whole suite or folder:** open **Filters**, choose it under **Exclude a suite or folder** and click **Exclude from Planner**. Its sub-folders are excluded too, and a case with that legacy suite name is excluded as well. Excluded suites are listed as chips above the candidates; click × on a chip to bring its cases back.
+- **A whole suite or folder:** open **Filters**, choose it under **Exclude a suite or folder** and click **Exclude from Planner**. Its sub-folders are excluded too, and a case with that legacy suite name is excluded as well. This is the quickest way to drop an imported Qase or TestRail suite of hardware or manual-only checks. Excluded suites are listed as chips above the candidates; click × on a chip to bring its cases back in one click.
 - **Seeing and restoring:** turn on **Show excluded** in **Filters**. Excluded cases are listed with a **Not automatable** or **Excluded suite** badge, and a marked case has **Restore to Planner**.
 
-Excluded cases are left out of the candidate count, the API and the MCP tools. A **Not automatable** badge is also shown on the Test Cases page. The mark belongs to Agnox: importing test cases again with **Update existing** never changes it.
+Excluded cases are left out of the candidate list and its count, in the dashboard, the API and the MCP `list_automation_candidates` tool, unless you ask for them (`includeExcluded=true`). An Automation Brief still works for an excluded case when you request it directly by key or id, so a team that changes its mind needs no extra step.
+
+A **Not automatable** badge is also shown on the Test Cases page and in the test case details, with the reason when there is one. If the case is automated later, the badge is hidden: an automated case is never shown as not automatable. The mark belongs to Agnox: importing test cases again with **Update existing** never changes it.
 
 ---
 
@@ -93,7 +95,7 @@ Saved strategies are under **History**.
 | `GET` | `/api/v1/automation-planner/candidates` | Ranked manual test cases (API key) |
 | `POST` | `/api/v1/automation-planner/brief` | Automation Brief (API key) |
 
-`candidates` pages with `offset` and `limit` (at most 100). Cases marked not automatable or in an excluded suite are left out; `includeExcluded=true` returns them with an `exclusion` (`source` `case` or `suite`, `reason`, `suite`). The response also has `notAutomatableCount` and `excludedSuites`.
+`candidates` pages with `offset` (cases to skip, default 0) and `limit` (at most 100). Cases marked not automatable or in an excluded suite are left out; `includeExcluded=true` returns them with an `exclusion` (`source` `case` or `suite`, `reason`, `suite`). The response also has `notAutomatableCount` and `excludedSuites`.
 
 The dashboard changes exclusions with:
 

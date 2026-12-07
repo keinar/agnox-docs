@@ -102,7 +102,7 @@ A row with no match is created. A row that could mean more than one test case is
 | | Fields |
 |---|---|
 | Updated when they differ | title, description, preconditions, steps, severity, tags, test type |
-| Never changed | AG-TC key, automated or manual, linked test and spec file, stability, quarantine, cycle history, comments |
+| Never changed | AG-TC key, automated or manual, linked test and spec file, stability, quarantine, **Not automatable** mark and its reason, cycle history, run history, comments |
 
 A field the file has no column for keeps its value, and so does the severity when the cell is empty or unknown. The steps of a test case created from a test run follow the code, not the file. Test cases stay in their Agnox folder unless `syncFolders` is `true`. Every update is recorded in the test case's history.
 

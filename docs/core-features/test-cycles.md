@@ -80,10 +80,26 @@ Click any cycle row in the table to expand and see all its items:
 
 ## Deleting a Cycle
 
-Click the delete icon on any cycle row and confirm the dialog.
+Test Managers (Admin, Developer and Manual Tester roles) can delete a cycle in **any status**, including `RUNNING`:
 
-- If the cycle is **RUNNING**, deletion is blocked (`409 Conflict`) — wait for completion or let the automated items finish first.
-- **PENDING** and **COMPLETED** cycles are permanently deleted.
+- **One cycle:** click the delete icon on its row and confirm the dialog.
+- **Several cycles:** select them with the row checkboxes and click **Delete Selected** in the bar at the bottom (at most 200 per request).
+
+Deletion is permanent. The cycle disappears from the list at once, and its item results and comments are removed with it.
+
+### Deleting a running cycle
+
+The dialog warns before a running cycle is deleted: *its queued runs are cancelled, and runs already in progress finish outside the cycle.* In detail:
+
+| Run linked to the cycle | What happens |
+|---|---|
+| **Queued** (`PENDING`, not yet picked up by a worker) | Cancelled: it ends as `ERROR` with *Cancelled: its test cycle was deleted.*, and no worker starts it. |
+| **In progress** (`RUNNING`) | Not stopped. It is unlinked from the cycle, finishes on its own and stays under **Executions** with its results and artifacts. |
+| **Finished** | Kept under **Executions**. |
+
+A run that finishes after the cycle was deleted never brings the cycle back: late updates from a worker, a reporter teardown or the stuck-run cleanup find no cycle and change nothing.
+
+The cycle is deleted first and its runs are handled after, so no new run can join a cycle that is being deleted.
 
 ---
 

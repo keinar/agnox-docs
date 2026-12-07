@@ -35,7 +35,7 @@ A row without a title is reported with its row number and skipped, and the rest 
 
 Choose **Update existing** to keep a suite in sync with Qase, TestRail, Xray, Zephyr Scale, a CSV or an Agnox export. Test cases are matched by their original ID, so a case that was renamed or moved in your tool is updated, not duplicated.
 
-- Only content changes: title, description, preconditions, steps, severity, tags and test type. `AUTOMATED` status, `AG-TC` keys, quarantine, comments and run history are kept.
+- Only content changes: title, description, preconditions, steps, severity, tags and test type. Fields Agnox owns are kept: `AUTOMATED` status, `AG-TC` keys, quarantine, the [Not automatable](../ai-capabilities/automation-planner.md#excluding-cases-that-cannot-be-automated) mark and its reason, comments, cycle history and run history.
 - Test cases stay in their Agnox folder. Check **Sync folder moves** to follow the folders in the file.
 - Cases that are no longer in the file are listed in the preview and kept in Agnox.
 

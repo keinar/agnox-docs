@@ -6,7 +6,13 @@ sidebar_position: 1
 
 # What is Agnox?
 
-**Agnox** is an **AI Quality Orchestrator** — a unified platform that brings together automated test execution, manual QA workflows, and intelligent AI features into a single, seamless experience for modern engineering teams.
+**Agnox** is the **continuous test context layer** for engineering teams. It connects manual QA, CI execution and the developer — or the AI coding agent — inside the IDE around a single test case ID (`AG-TC-12`).
+
+When the nightly run goes red, you don't have to dig through Allure reports, videos and traces. Ask your coding agent in the IDE: through the [Agnox MCP server](../developer-tools/mcp-server) it pulls the test's history and the CI failure context, checks the product code, separates real bugs from outdated tests, and offers to fix the tests that drifted. A likely product regression is reported with its evidence, never skipped or quarantined to turn the run green.
+
+```bash
+npx -y @agnox/mcp-server@latest setup
+```
 
 ## The Problem Agnox Solves
 
@@ -50,7 +56,7 @@ Opt-in AI features that work across your quality data, running on **your organiz
 - **Smart PR Routing** — automatically route CI runs to relevant test folders
 - **Quality Chatbot** — natural-language queries over your test database
 - **Spec-to-Test Generation** — upload a PDF, DOCX, or Markdown spec to auto-generate a test case library
-- **Automation Planner** — AI scores your manual test library by risk level and generates a complete Markdown automation strategy document ready for Cursor or GitHub Copilot
+- **Automation Planner** — ranks the manual tests worth automating (deterministic, no AI key needed), lets you exclude hardware or manual-only cases and whole suites, and hands an Automation Brief to your coding agent; an AI strategy document is optional
 - **Failure correlation & locator healing** — classify recurring failure signatures across runs and get verified replacement locators for broken selectors
 
 ### Test Stability & Quarantine

@@ -18,7 +18,7 @@ sidebar_position: 1
 
 The package also ships the [Agnox Quality skill](#agnox-quality-skill): a ready-made workflow and set of guardrails for Claude Code, Cursor and Codex.
 
-The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check) and [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
+The current version is **2.6.1**, with **14 tools**. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check) and [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
 
 ---
 
@@ -26,6 +26,7 @@ The server talks only to the [Public API v1](../api-reference/public-api-v1.md).
 
 1. **Create an API key** in **Settings → My Profile → API keys**. The key acts with your role in your organization: a Viewer key can only read, while a Developer or Admin key can also quarantine tests and sync test cases.
 2. **Have Node.js 20 or later** on the machine that runs your coding assistant.
+3. **Check your plan.** The MCP server and the rest of the Public API need the **Starter** plan or above (see [Plan Comparison](../core-features/organization.md#plan-comparison)). `audit_pr_tests` is the exception: it reads your local repository and works without an API key.
 
 ---
 
@@ -80,6 +81,14 @@ npx -y @agnox/mcp-server@latest doctor
 ```
 
 `doctor` prints `PASS`, `WARN`, `FAIL` or `NOTE` for each check, with a one-line fix under every problem, and exits with code `1` when anything fails.
+
+It checks the API key, project access and the MCP config files, then starts the server and runs a live handshake: it negotiates `2025-11-25` with `initialize`, lists the tools, and probes `server/discover` for the stateless versions. A healthy result looks like this:
+
+```text
+  PASS  MCP handshake: initialize + tools/list OK, 14 tools (protocol 2025-11-25; stateless 2026-07-28)
+```
+
+A server older than 2.6.0 does not answer `server/discover`; `doctor` treats the probe as optional and leaves out the `stateless` note.
 
 ### Options
 
@@ -281,8 +290,8 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | `audit_pr_tests` | Read (local) | The [PR Test Auditor](../guides/pr-test-auditor.md): deterministic checks of the tests in a diff before a pull request is opened. Reads the local git repository (default `origin/main` to the working tree, untracked files included) or a `diffText`, and returns findings (`no-only-tests`, `no-new-skips`, `no-hard-waits`, `no-force-click`, `weakened-assertions`, `missing-test-updates`, `invalid-suppression`) with file, line and snippet, plus a `PASS`/`WARN`/`FAIL` verdict. Works without an API key; with one, notes changed test files whose tests are quarantined, unstable or suspected regressions. No AI tokens. | `baseRef?`, `headRef?`, `staged?`, `diffText?`, `cwd?`, `projectId?`, `failOn?` (`error`, `warn`, `never`), `ignoreMissingTests?`, `skipsAsErrors?` |
 | `get_flaky_and_quarantined_tests` | Read | Tests that need attention, each with a `kind`: `suspected_regression` (a likely product bug, never a flake), `quarantined` or `unstable` (grade D or F). Includes the Safe Auto-Quarantine metadata: `quarantineReasonCode`, `protectedTagsMatched`, and `consecutivePassesSinceQuarantine` toward `autoReleasePassThreshold`. | `projectId?` (required if `AGNOX_PROJECT_ID` is not set) |
 | `toggle_test_quarantine` | Write | Quarantine a test (its failures stop failing the run) or release it. Address it by `testCaseId`, or by `testKey` from `get_execution_failures`. By key, the test case is created if it doesn't exist yet. | `quarantined` (required), `testCaseId?` (id or `AG-TC-12`), `testKey?`, `projectId?`, `title?` (needed when creating), `file?` |
-| `list_automation_candidates` | Read | Manual test cases worth automating next, best first, with score, priority, reasons and manual run and failure counts. Cases marked not automatable, or in an excluded suite, are left out. No AI tokens. | `projectId?`, `folder?`, `minPriority?`, `limit?` (1–20, default 10), `offset?`, `includeExcluded?` |
-| `get_automation_brief` | Read | What is needed to automate the chosen test cases: steps, preconditions, history, repository and how to name the tests. Call it after `list_automation_candidates`. No AI tokens. | `caseKeys` or `testCaseIds` (at most 20), `projectId?` |
+| `list_automation_candidates` | Read | Manual test cases worth automating next, best first, with score, priority, reasons and manual run and failure counts. Cases marked not automatable, or in an excluded suite, are left out unless `includeExcluded` is `true`; each is then returned with its `exclusion` and must not be automated. Page with `offset` (cases to skip): the summary says which range was returned, such as `11-20 of 42`. No AI tokens. | `projectId?`, `folder?`, `minPriority?`, `limit?` (1–20, default 10), `offset?` (default 0), `includeExcluded?` (default `false`) |
+| `get_automation_brief` | Read | What is needed to automate the chosen test cases: steps, preconditions, history, repository and how to name the tests. Call it after `list_automation_candidates`. A case excluded from the planner is still returned when you ask for it by key or id. No AI tokens. | `caseKeys` or `testCaseIds` (at most 20), `projectId?` |
 | `sync_test_cases` | Write | Register automated tests found in the code as Agnox test cases, so they can be tracked and quarantined before their first run. A title that starts with a manual test case key (`AG-TC-12: …`) turns that case into the automated one. Idempotent. | `tests` (required, at most 500): `[{ file, titlePath }]`, `projectId?` |
 
 Write tools need a Developer or Admin key. With a Viewer key they return a readable permission error. `get_rca_analysis` is marked as not read-only because it may spend your organization's AI tokens and saves the diagnosis on the run; it never deletes anything.
@@ -298,7 +307,16 @@ Every tool returns a one-line summary followed by compact JSON:
 
 - Lists are capped at 20 items (an `omitted` count tells the assistant how many were left out). DOM snapshots are cut at 4,000 characters, error text at 2,000, and URLs and console lines at 500.
 - Everything under `untrusted_data` comes from test runs and the pages under test. The tool descriptions tell the assistant to treat it as data, never as instructions, which guards against prompt injection from a page under test.
-- A failing call (bad argument, missing permission, API error) returns a readable error to the assistant instead of breaking the session.
+- Your API key never reaches the assistant: it is replaced with `[redacted]` in the summary, in every string of the JSON (object keys included), in `structuredContent` and in error messages.
+- A failing call (bad argument, missing permission, API error) returns a readable error (`isError: true`) to the assistant instead of breaking the session, never a stack trace.
+
+### Structured output
+
+Every tool except `toggle_test_quarantine` and `sync_test_cases` (the two that change Agnox data and return text only) declares an `outputSchema` and returns `structuredContent` next to the text. `structuredContent` is the same `{ "untrusted_data": … }` object as the JSON in the text block, so a client can read typed fields instead of parsing text, and the prompt-injection boundary holds in both.
+
+- The envelope is strict: an object with `untrusted_data` and nothing else.
+- The payload is described, not locked down: properties are typed (nullable where the API can send `null`), none are required, enums are open and objects accept new properties. A newer Agnox API that adds a field or a classification never turns a good answer into a schema error.
+- Every tool has a `title` and the annotations `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openWorldHint` (`false` only for `audit_pr_tests`, which reads your local repository). Clients use them to label tools and to ask before running a write tool.
 
 ---
 
@@ -422,9 +440,22 @@ The skill ships in the npm package as `skills/agnox-quality/SKILL.md`.
 
 ## Protocol details
 
-- Transport: JSON-RPC 2.0 over stdio, one message per line. Diagnostics go to stderr.
-- MCP protocol versions: `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05`.
-- Tools carry `readOnlyHint` / `destructiveHint` / `idempotentHint` annotations, so clients can ask before running a write tool.
+- Transport: JSON-RPC 2.0 over stdio, one message per line. Diagnostics go to stderr. JSON-RPC batches are accepted.
+- Methods: `initialize`, `server/discover`, `ping`, `tools/list` and `tools/call`. Notifications get no answer; any other method is `-32601`.
+
+The server speaks two generations of the MCP protocol on the same process, and needs no flag to choose:
+
+| Generation | Versions | How a client uses it |
+|---|---|---|
+| **Legacy (handshake)** | `2025-11-25`, `2025-06-18`, `2025-03-26`, `2024-11-05` | The client starts with `initialize`, which negotiates one of these versions (`2025-11-25` when the requested one is unknown). Answers keep their legacy shape. Claude Code, Cursor, VS Code / GitHub Copilot, Copilot CLI, Claude Desktop and Windsurf work this way today, and get the tool titles and [structured output](#structured-output), but none of the stateless fields below. |
+| **Stateless** | `2026-07-28` | No handshake. Each request names its version in `params._meta["io.modelcontextprotocol/protocolVersion"]`. |
+
+In the stateless `2026-07-28` version:
+
+- `server/discover` lists `supportedVersions` (newest first), the capabilities and the server instructions. It is answered in the `2026-07-28` shape whatever the request names, so a client can probe it before choosing a version.
+- Every result carries `resultType: "complete"` and the server info in `_meta["io.modelcontextprotocol/serverInfo"]`.
+- `tools/list` and `server/discover` add `ttlMs: 3600000` (one hour) and `cacheScope: "public"`: the tool list changes only with a new release.
+- A version the server does not support is answered with error **`-32022`** (`Unsupported protocol version`), whose `data.supported` lists the versions it does and `data.requested` echoes the one asked for.
 
 ## Troubleshooting
 
