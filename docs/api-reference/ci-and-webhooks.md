@@ -185,7 +185,7 @@ Every request must prove knowledge of your organization's **webhook secret** (**
 
 ### Body
 
-A GitHub or GitLab push / pull-request payload, or a custom body:
+A GitHub or GitLab **push** payload (changed files are read from `commits[].added/modified/removed`; no GitHub token is needed), or a custom body. Pull request and merge request payloads do not list files: send `changedFiles` for PR-level triggers.
 
 ```json
 { "changedFiles": ["src/auth/login.ts", "src/cart/checkout.ts"] }
@@ -211,6 +211,20 @@ curl -X POST "https://api.agnox.dev/api/webhooks/ci/pr?token=$AGNOX_ORG_ID&proje
   }
 }
 ```
+
+### Skipped deliveries (200 OK, nothing dispatched)
+
+A delivery that is authentic but cannot or should not start a run is acknowledged with `200` so webhook delivery logs stay green, and the reason says why:
+
+```json
+{ "success": true, "data": { "dispatched": false, "reason": "branch_filtered", "branch": "feature/login" } }
+```
+
+| `reason` | Cause |
+|----------|-------|
+| `branch_filtered` | The push branch is outside the project's **Allowed branches** (`smartPrBranches`) |
+| `pr_webhook_has_no_files` | A GitHub `pull_request` or GitLab `merge_request` event without `changedFiles`. A `hint` field explains the fix: use a push webhook or POST `changedFiles` from CI |
+| *(sentence)* | Any other payload without a file list (e.g. native Bitbucket or Azure DevOps events) |
 
 ### Errors
 

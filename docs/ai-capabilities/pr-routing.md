@@ -16,9 +16,11 @@ Automatically trigger targeted test runs when code is pushed to your repository 
 
 ## How It Works
 
-When a **push** or **pull_request** event is received:
+When a **push** event or a `changedFiles` list is received:
 
-1. The webhook payload's changed files are extracted — supports `commits[].modified/added/removed` (push), custom `changedFiles[]`, and PR payloads.
+1. The changed files are extracted from `commits[].added/modified/removed` (GitHub and GitLab push events) or from a custom `changedFiles[]` list. No GitHub token is needed: Agnox never calls the GitHub API for Smart PR.
+   - GitHub **pull request** and GitLab **merge request** payloads do not list changed files. They are acknowledged with `dispatched: false` and reason `pr_webhook_has_no_files`. For PR-level triggers, send `changedFiles` from your CI (see [Sending changedFiles from CI](#sending-changedfiles-from-ci)).
+   - If the project has **Allowed branches**, a push from any other branch is acknowledged with reason `branch_filtered` (see [Branch filter](#branch-filter)).
 2. **CI context** (branch, commit SHA, PR URL) is extracted robustly from both event types with automatic fallbacks (`body.ref`, `body.after`, `body.head_commit.url`).
 3. If a **test manifest** exists for the project, the AI uses it for precise file-to-test mapping. Otherwise, it falls back to folder-level heuristics.
 4. A test execution is automatically queued using your project's Run Settings.
@@ -40,6 +42,24 @@ When a **push** or **pull_request** event is received:
    - **Secret:** paste the same **Webhook Secret** from step 3
    - **Events:** select **Just the push event**
    - Click **Add webhook**
+
+> **Push, not pull request:** GitHub *pull request* webhooks do not include changed files, so they never start a run. Use the push event, or send `changedFiles` from a workflow step for PR-level triggers:
+
+### Sending changedFiles from CI
+
+```yaml
+# .github/workflows/smart-pr.yml (on: pull_request)
+- uses: actions/checkout@v4
+  with: { fetch-depth: 0 }
+- run: |
+    FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | jq -R . | jq -sc .)
+    curl -sf -X POST "$AGNOX_PR_WEBHOOK_URL"       -H "Content-Type: application/json"       -H "X-Agnox-Webhook-Token: $AGNOX_WEBHOOK_SECRET"       -d "{\"changedFiles\": $FILES, \"ref\": \"${{ github.head_ref }}\", \"after\": \"${{ github.event.pull_request.head.sha }}\", \"repository\": {\"full_name\": \"${{ github.repository }}\"}}"
+  env:
+    AGNOX_PR_WEBHOOK_URL: ${{ secrets.AGNOX_PR_WEBHOOK_URL }}
+    AGNOX_WEBHOOK_SECRET: ${{ secrets.AGNOX_WEBHOOK_SECRET }}
+```
+
+The `ref`, `after` and `repository` fields are optional; they record the branch, commit and repository on the run and let the [branch filter](#branch-filter) apply.
 
 ### HMAC Signature Verification
 
@@ -145,6 +165,23 @@ Find your Project ID in **Settings → Run Settings → Execution Defaults** or 
 
 ---
 
+## Branch Filter
+
+By default every branch can start a Smart PR run. To limit it, list the branches in **Settings → Run Settings → Smart PR Routing → Allowed branches** (saved per project as `smartPrBranches`):
+
+| Entry | Matches |
+|-------|---------|
+| `main` | Exactly `main` |
+| `release/*` | `release/1.2`, not `release/1.2/hotfix` (`*` stays within one path segment) |
+| `release/**` | `release/1.2` and `release/1.2/hotfix` |
+
+- `refs/heads/` is stripped from the pushed `ref` before matching. Tag pushes never match.
+- A delivery from any other branch answers `200` with `{ "dispatched": false, "reason": "branch_filtered", "branch": "<branch>" }` and starts nothing.
+- An empty list allows all branches. A `changedFiles` POST that names no branch is not filtered.
+- The filter belongs to the project the webhook resolves to, so use `?projectId=` when the organization has more than one project.
+
+---
+
 ## Environment Pinning (`?env=`)
 
 Append `?env=prod|staging|dev` to the webhook URL to pin the target environment:
@@ -189,6 +226,8 @@ Manifests are kept per project, so projects in the same organization never share
   "dispatchedAt": "2026-03-04T10:00:00.000Z"
 }
 ```
+
+A delivery that starts nothing still answers `200`, with `dispatched: false` and a `reason`: `branch_filtered` (with `branch`), `pr_webhook_has_no_files` (with a `hint`), or a sentence for other payloads without a file list.
 
 ---
 
