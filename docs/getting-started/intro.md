@@ -106,4 +106,5 @@ You can reopen the checklist at any time via the rocket icon at the bottom of th
 
 - [Quick Start →](./quick-start) — get your first test running in 5 minutes
 - [Installation →](./installation) — sign up and configure your account
+- [Plans & Features →](./plans-and-features) — what Free, Starter, Team and Business include
 - [GitHub Actions & CI/CD →](../integrations/github-actions) — report runs, gate releases and audit pull requests from CI

@@ -26,7 +26,11 @@ The current version is **2.6.1**, with **14 tools**. The server talks only to th
 
 1. **Create an API key** in **Settings → My Profile → API keys**. The key acts with your role in your organization: a Viewer key can only read, while a Developer or Admin key can also quarantine tests and sync test cases.
 2. **Have Node.js 20 or later** on the machine that runs your coding assistant.
-3. **Check your plan.** The MCP server and the rest of the Public API need the **Starter** plan or above (see [Plan Comparison](../core-features/organization.md#plan-comparison)). `audit_pr_tests` is the exception: it reads your local repository and works without an API key.
+3. **Check your plan.** The MCP server and the rest of the Public API need the **Starter** plan or above (see [Plans & Features](../getting-started/plans-and-features.md)). `audit_pr_tests` is the exception: it reads your local repository and works without an API key.
+
+:::tip Early Access
+The first **50 new organizations** automatically receive the **Starter** plan instead of Free, including full Agnox MCP access.
+:::
 
 ---
 

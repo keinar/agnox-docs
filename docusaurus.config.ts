@@ -127,7 +127,12 @@ const config: Config = {
           label: 'Playbooks',
         },
         {
-          href: 'https://github.com/keinar/Agnostic-Automation-Center',
+          to: '/docs/getting-started/plans-and-features',
+          label: 'Plans',
+          position: 'left',
+        },
+        {
+          href: 'https://github.com/keinar/agnox-docs',
           label: 'GitHub',
           position: 'right',
         },
@@ -208,11 +213,11 @@ const config: Config = {
           items: [
             {
               label: 'GitHub',
-              href: 'https://github.com/keinar/Agnostic-Automation-Center',
+              href: 'https://github.com/keinar/agnox-docs',
             },
             {
               label: 'Issues',
-              href: 'https://github.com/keinar/Agnostic-Automation-Center/issues',
+              href: 'https://github.com/keinar/agnox-docs/issues',
             },
           ],
         },

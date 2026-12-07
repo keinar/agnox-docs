@@ -43,7 +43,7 @@ Other capabilities follow the same two layers, a plan entitlement and, where one
 | Audit logs | Business | — |
 | SSO | Enterprise | — |
 
-The full plan table, with prices and quotas, is in [Team, Billing & API Keys](./organization.md#plan-comparison).
+The full plan table, with prices and quotas, is in [Plans & Features](../getting-started/plans-and-features.md).
 
 ---
 

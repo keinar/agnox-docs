@@ -401,7 +401,7 @@ The `issueId` and `issueUrl` are linked to the execution for bidirectional trace
 
 ## Plan entitlements
 
-Every capability is checked on the server ([plan comparison](../core-features/organization.md#plan-comparison)). A request for one your plan does not include returns:
+Every capability is checked on the server ([plan comparison](../getting-started/plans-and-features.md)). A request for one your plan does not include returns:
 
 ```json
 {
