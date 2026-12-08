@@ -266,7 +266,7 @@ In GitHub, go to the repository (or organization) **Settings → Webhooks → Ad
 | Parameter | Required | Description |
 |-----------|----------|-------------|
 | `token` | Yes | Your organization ID (identifies the organization — it is **not** a credential) |
-| `projectId` | No | Project of the runs. Default: the project whose runs carry the group, else the organization's first project. A project of another organization answers `404` |
+| `projectId` | No | Project of the runs. Default: the project whose runs carry the run id or the group, else the organization's first project. A project of another organization answers `404` |
 | `env` | No | Only runs of this environment |
 
 ### Authentication
@@ -276,9 +276,10 @@ The same as [`POST /api/webhooks/ci/pr`](#post-apiwebhookscipr): `X-Hub-Signatur
 ### What happens
 
 1. Only `workflow_run` deliveries with `action: "completed"` send anything. GitHub's `ping` and the `requested` / `in_progress` actions are acknowledged without sending.
-2. The run group is `"<workflow_run.name> #<workflow_run.run_number>"`, falling back to `workflow.name`. This is the group `@agnox/playwright-reporter` and `agnox report upload` give every job of the run by default. If you set `AGNOX_GROUP_NAME` or `--group` on the reporter, the webhook can't find those runs (`no_executions_found`). In that case, run `agnox digest --group <name>` instead.
+2. The jobs of the run are found by `workflow_run.id`. `@agnox/playwright-reporter` and `agnox report upload` record it on every job as the CI run id (`GITHUB_RUN_ID`), whatever run group the job reported, so jobs with a custom `AGNOX_GROUP_NAME` or `--group` are found too. Runs recorded without a run id (older reporters) are found by the run group `"<workflow_run.name> #<workflow_run.run_number>"`, falling back to `workflow.name`. That is the group the reporter and `agnox report upload` give every job of the run by default.
 3. The org's **Pipeline Digest** setting (`slackDigestEvents`) decides whether this verdict is sent.
-4. The delivery is deduplicated by organization, project, run group and `workflow_run.run_attempt`. A redelivery of the same attempt is not posted again. A re-run of failed jobs is a new attempt and gets its own digest.
+4. The delivery is deduplicated by organization, project, pipeline run and `workflow_run.run_attempt`. The pipeline run is the CI run id when the jobs carry one, else the run group, so this webhook and [`agnox digest`](../developer-tools/cli#agnox-digest) never post the same attempt twice. A redelivery of the same attempt is not posted again. A re-run of failed jobs is a new attempt and gets its own digest.
+5. The pass rate is compared with the previous run of the same workflow: the newest earlier run with the same CI workflow name (`GITHUB_WORKFLOW`), else the newest earlier group with the same name before `#`.
 
 ### Response (200 OK)
 
@@ -288,9 +289,11 @@ The same as [`POST /api/webhooks/ci/pr`](#post-apiwebhookscipr): `X-Hub-Signatur
   "data": {
     "dispatched": true,
     "groupName": "Nightly #42",
+    "runId": "47960683846",
     "projectId": "64f…",
     "digest": {
       "groupName": "Nightly #42",
+      "runId": "47960683846",
       "verdict": "BLOCKED",
       "passRate": 97.6,
       "passRateDelta": -1.8,
@@ -315,7 +318,7 @@ The same as [`POST /api/webhooks/ci/pr`](#post-apiwebhookscipr): `X-Hub-Signatur
 | `ignored_action` | A `workflow_run` delivery whose `action` is not `completed` |
 | `slack_not_configured` | No Slack webhook is saved |
 | `digest_disabled` | The Pipeline Digest is off (**Settings → Connectors → Slack**) |
-| `no_executions_found` | No CI or hosted runs of this group in the project |
+| `no_executions_found` | No CI or hosted runs of this run id or group in the project |
 | `verdict_filtered` | The Release Gate verdict is not one the organization selected |
 | `duplicate_delivery` | A digest was already sent for this run attempt |
 | `no_project` | The organization has no project |

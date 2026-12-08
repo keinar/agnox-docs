@@ -70,10 +70,14 @@ The digest is deterministic and uses no AI tokens. Long lists are cut to fit Sla
 
 ### Which runs are a pipeline run
 
-A pipeline run is a run group named `<workflow> #<run number>`, for example `Nightly #42`. In GitHub Actions, `@agnox/playwright-reporter` and `agnox report upload` give every job and shard this group automatically. The Workflow runs webhook relies on this default name. If you set `AGNOX_GROUP_NAME` or `--group` yourself, send the digest with `agnox digest --group <name>` instead. While the digest is on, those runs skip their per-run Slack alert.
+A pipeline run is every job that recorded the same CI run id (`GITHUB_RUN_ID` in GitHub Actions; see [CI run identity](./playwright-reporter.md#ci-run-identity) for other CIs). `@agnox/playwright-reporter` and `agnox report upload` record it on every job and shard automatically, so the Workflow runs webhook and `agnox digest` find the jobs even with a custom `AGNOX_GROUP_NAME` or `--group`. Runs recorded by older reporters, without a run id, are found by their run group `<workflow> #<run number>`, for example `Nightly #42`.
+
+The previous run of the same workflow is the newest earlier run with the same CI workflow name (`GITHUB_WORKFLOW`), else the newest earlier group with the same name before `#`.
+
+While the digest is on, External CI runs that recorded a CI run id, or whose group is `<workflow> #<run number>`, skip their per-run Slack alert.
 
 These runs still alert individually:
-- Runs without a group, or with a fixed group name such as `web` or `Daily Sanity`.
+- Runs without a CI run id that have no group, or a fixed group name such as `web` or `Daily Sanity` (reporters before 2.9.0).
 - Agnox Hosted runs and local runs.
 
 Microsoft Teams and the generic webhook still receive every run.

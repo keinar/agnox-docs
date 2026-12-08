@@ -175,6 +175,19 @@ Runs with the same group appear together in the Dashboard's **Grouped** view (sw
 
 So every job and shard of one GitHub Actions workflow run is grouped without any configuration, and re-running failed jobs keeps the run number, so the re-run joins the same group. Set `groupName: ''` to turn grouping off. Names are cut to 128 characters, and secrets in them are redacted.
 
+#### CI run identity
+
+From 2.9.0 the reporter also records the CI pipeline run on every job, next to the branch and commit: its run id, re-run attempt and workflow name. The run id is the same for every job and shard of one pipeline run and for its re-runs. The [Pipeline Digest](./slack.md#pipeline-digest) finds a pipeline run's jobs by this id, so a custom `groupName` or `AGNOX_GROUP_NAME` no longer hides them from the GitHub webhook. It also uses the workflow name to find the previous run of the same workflow. The run group itself is unchanged.
+
+| CI | Run id | Attempt | Workflow name |
+|---|---|---|---|
+| GitHub Actions | `GITHUB_RUN_ID` | `GITHUB_RUN_ATTEMPT` | `GITHUB_WORKFLOW` |
+| GitLab CI | `CI_PIPELINE_ID` | — | `CI_PIPELINE_NAME` |
+| Azure DevOps | `BUILD_BUILDID` | — | `BUILD_DEFINITIONNAME` |
+| Jenkins | `BUILD_TAG` | — | `JOB_NAME` |
+| Bitbucket Pipelines | `BITBUCKET_PIPELINE_UUID` | — | — |
+| CircleCI | `CIRCLE_WORKFLOW_ID` | — | — |
+
 > **Server compatibility:** reporter 2.7.0 sends `groupName` and accepts `environment: 'qa'`. An Agnox server that does not know `groupName` still records the run, ungrouped (the reporter retries without it). Self-hosted servers must be upgraded before a run can use `qa`.
 
 ### Test Cycles are opt-in

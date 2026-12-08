@@ -173,14 +173,17 @@ This is the digest the [Workflow runs webhook](./ci-and-webhooks.md#post-apiwebh
 
 | Field | Description |
 |---|---|
-| `groupName` | **Required.** Run group of the pipeline run. In GitHub Actions, the reporter names it `<workflow> #<run number>` |
-| `projectId` | Project of the run group. Default: the project whose runs carry the group, else the organization's first project. A project of another organization answers `404` |
+| `runId` | CI run id of the pipeline run (`GITHUB_RUN_ID`, `CI_PIPELINE_ID`, `BUILD_BUILDID`…). The runs that recorded it are the pipeline run, whatever run group each job reported. Required without `groupName` |
+| `groupName` | Run group of the pipeline run, for runs recorded without a run id (older reporters). In GitHub Actions, the reporter names it `<workflow> #<run number>`. Required without `runId` |
+| `projectId` | Project of the pipeline run. Default: the project whose runs carry the run id or the group, else the organization's first project. A project of another organization answers `404` |
 | `environment` | Only runs of this environment |
 | `dryRun` | `true` returns the digest without posting it. This works without a Slack webhook and ignores the digest setting. Default `false` |
-| `runAttempt` | Pipeline run attempt (`GITHUB_RUN_ATTEMPT`). With it, a digest already sent for this attempt (here or by the webhook) is not sent again |
+| `runAttempt` | Pipeline run attempt (`GITHUB_RUN_ATTEMPT`; a numeric string is accepted). With it, a digest already sent for this attempt of the pipeline run (here or by the webhook, by run id or by group) is not sent again |
+
+When `runId` is given, the runs carrying it are used. If none carries it yet, `groupName` is used. A group whose runs carry a run id is narrowed to the newest run's id, so a fixed group name never merges several pipeline runs. The answer's `groupName` and `runId` say which runs the digest covers.
 
 ```bash
-curl -X POST https://api.agnox.dev/api/v1/digest -H "x-api-key: $AGNOX_API_KEY" -H "Content-Type: application/json" -d '{ "groupName": "Nightly #42", "dryRun": true }'
+curl -X POST https://api.agnox.dev/api/v1/digest -H "x-api-key: $AGNOX_API_KEY" -H "Content-Type: application/json" -d '{ "runId": "47960683846", "groupName": "Nightly #42", "dryRun": true }'
 ```
 
 ```json
@@ -188,11 +191,12 @@ curl -X POST https://api.agnox.dev/api/v1/digest -H "x-api-key: $AGNOX_API_KEY" 
   "success": true,
   "data": {
     "dispatched": false, "dryRun": true, "reason": "dry_run",
-    "groupName": "Nightly #42", "projectId": "64f…",
+    "groupName": "Nightly #42", "runId": "47960683846", "projectId": "64f…",
     "digest": {
+      "runId": "47960683846", "workflowName": "Nightly",
       "gate": { "verdict": "BLOCKED", "summary": "Blocked: 4 tests failed outside quarantine." },
       "passRate": { "rate": 97.6, "passed": 164, "failed": 4, "skipped": 3, "quarantinedFailures": 1 },
-      "previous": { "groupName": "Nightly #41", "rate": 99.4, "delta": -1.8, "verdict": "READY" },
+      "previous": { "groupName": "Nightly #41", "runId": "47911223344", "rate": 99.4, "delta": -1.8, "verdict": "READY" },
       "newFailures": { "total": 2, "groups": [ … ] },
       "regressions": { "total": 1, "tests": [ … ] },
       "otherBlocking": { "total": 1, "groups": [ … ] },
@@ -210,7 +214,7 @@ Without `dryRun`, the digest is posted to the organization's Slack webhook and `
 | `digest_disabled` | The Pipeline Digest is off |
 | `verdict_filtered` | The verdict is not one the organization selected |
 | `duplicate_delivery` | Already sent for this `runAttempt` |
-| `no_executions_found` | No CI or hosted runs of the group |
+| `no_executions_found` | No CI or hosted runs of the run id or the group |
 
 These are errors:
 - `422 SLACK_NOT_CONFIGURED`: no Slack webhook is saved.

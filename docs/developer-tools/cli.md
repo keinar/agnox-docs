@@ -260,22 +260,25 @@ When the branch is outside the project's branch filter, the command prints `Not 
 ### `agnox digest`
 
 ```bash
-agnox digest [--group <name>] [--project-id <id>] [--env <environment>] [--dry-run] [--json]
+agnox digest [--run-id <id>] [--group <name>] [--project-id <id>] [--env <environment>] [--dry-run] [--json]
 ```
 
-Sends the Slack [Pipeline Digest](../integrations/slack.md#pipeline-digest) of a CI pipeline run and calls [`POST /api/v1/digest`](../api-reference/public-api-v1.md#pipeline-digest). It is one message for every job and shard of the run group. It is deterministic and spends no AI tokens.
+Sends the Slack [Pipeline Digest](../integrations/slack.md#pipeline-digest) of a CI pipeline run and calls [`POST /api/v1/digest`](../api-reference/public-api-v1.md#pipeline-digest). It is one message for every job and shard of the pipeline run. It is deterministic and spends no AI tokens.
+
+The jobs of the pipeline run are found by their CI run id first. `@agnox/playwright-reporter` and `agnox report upload` record that id on every job (`GITHUB_RUN_ID`, GitLab `CI_PIPELINE_ID`, Azure DevOps `BUILD_BUILDID`, Bitbucket `BITBUCKET_PIPELINE_UUID`, CircleCI `CIRCLE_WORKFLOW_ID`, Jenkins `BUILD_TAG`), so jobs with a custom `AGNOX_GROUP_NAME` are found too. Runs recorded without a run id, by older reporters, are found by the run group.
 
 Run it as the last step of the pipeline, after every job has reported its results. It works in any CI. In GitHub Actions, the [Workflow runs webhook](../api-reference/ci-and-webhooks.md#post-apiwebhooksciworkflow-run) sends the same digest without this step.
 
 | Option | Description |
 |---|---|
-| `--group <name>` | Run group of the pipeline run. Default `AGNOX_GROUP_NAME`, else in GitHub Actions `<workflow> #<run number>` (the group the reporter and `report upload` give the runs). Required elsewhere |
-| `--project-id <id>` | Project of the run group. Default `AGNOX_PROJECT_ID`, else the project whose runs carry the group. `--project` works too |
+| `--run-id <id>` | CI run id of the pipeline run. Default: the run id of the CI platform the command runs in (see above), unless `--group` is given. `--run-id ""` sends none |
+| `--group <name>` | Run group of the pipeline run, used for runs recorded without a run id. Default `AGNOX_GROUP_NAME`, else in GitHub Actions `<workflow> #<run number>` (the group the reporter and `report upload` give the runs). An explicit `--group` may name another pipeline's run, so the CI run id is not added to it. One of `--run-id` and `--group` is required outside a detected CI run |
+| `--project-id <id>` | Project of the pipeline run. Default `AGNOX_PROJECT_ID`, else the project whose runs carry the run id or the group. `--project` works too |
 | `--env <environment>` | Only runs of this environment |
 | `--dry-run` | Print the digest and post nothing. No Slack webhook is needed |
 | `--json` | Print the API answer as JSON |
 
-The organization's Pipeline Digest setting applies. When the digest is off, or the verdict is not one the organization selected, the command prints why and exits 0. In GitHub Actions it sends `GITHUB_RUN_ATTEMPT`, so the webhook and this command never post the same attempt twice. Without a Slack webhook, the API answers `422` and the command exits 1.
+The organization's Pipeline Digest setting applies. When the digest is off, or the verdict is not one the organization selected, the command prints why and exits 0. In GitHub Actions it sends `GITHUB_RUN_ATTEMPT`, so the webhook and this command never post the same attempt twice, whether each found the jobs by run id or by group. Without a Slack webhook, the API answers `422` and the command exits 1.
 
 ```bash
 agnox digest --group "Nightly #42" --dry-run
