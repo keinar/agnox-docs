@@ -27,6 +27,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Smart PR branch filter.** **Settings → Run Settings → Smart PR Routing → Allowed branches** (`smartPrBranches`, per project) limits which branches start a Smart PR run. It takes exact names, `*` within one path segment (`release/*`) and `**` across segments (`release/**`). A push from another branch answers `200` with `dispatched: false`, reason `branch_filtered`. An empty list allows every branch.
 
 ### Changed
+- **Settings → Connectors redesigned as a catalog.** The long stack of connector forms is replaced by two sections.
+  - **Connected:** one card per active connector with a one-line summary (for example `Pipeline Digest: Every run`, `Board 1234567890`, or a masked webhook URL) and **Manage**.
+  - **Available integrations:** a grid of tiles with **Connect**, filtered by `All`, `Notifications`, `Issue Trackers`, `CI & Git` and `Webhooks`.
+  - **Drawer:** Manage and Connect open the connector's settings, test actions and webhook secret in a slide-over. A saved connector moves to Connected.
+  - **Disconnect:** admins can now also disconnect Slack, Microsoft Teams, GitHub, GitLab, Azure DevOps and Bitbucket, using the existing endpoints.
+  - **Plans:** on plans without issue trackers, the upgrade card replaces Jira, Linear and Monday.com.
+  - **Unchanged:** API calls, validations and admin-only controls work as before. Save buttons use the Agnox accent colour.
 - **Smart PR: pull request webhooks are acknowledged clearly.** A GitHub `pull_request` or GitLab `merge_request` delivery lists no changed files. It now answers `200` with `dispatched: false`, reason `pr_webhook_has_no_files` and a `hint`, instead of a generic message. For pull requests, use `agnox smart-pr --from-git`, `POST /api/v1/smart-pr`, or post `changedFiles` to the webhook from CI.
 
 ### Fixed
