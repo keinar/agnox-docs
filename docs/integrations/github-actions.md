@@ -225,6 +225,35 @@ See [Smart PR Routing →](../ai-capabilities/pr-routing) for the branch filter 
 
 ---
 
+## Slack Pipeline Digest
+
+A sharded workflow posts one Slack alert per job. With the [Pipeline Digest](./slack#pipeline-digest) turned on (**Settings → Connectors → Slack**), the workflow run posts one message instead, when it completes. The message has the Release Gate verdict, the pass rate against the previous run, new failures and suspected regressions.
+
+The reporter already names every job's group `<workflow> #<run number>`, so the digest only needs to know when the workflow finished. Use either of these:
+
+- **Workflow runs webhook (no workflow change):** add a repository webhook with this Payload URL, the organization's webhook secret, content type `application/json`, and only the **Workflow runs** event. No GitHub token is needed:
+
+```
+https://api.agnox.dev/api/webhooks/ci/workflow-run?token=<organizationId>
+```
+
+- **A final job:** run [`agnox digest`](../developer-tools/cli#agnox-digest) after the test jobs:
+
+```yaml
+digest:
+  needs: [e2e]
+  if: always()
+  runs-on: ubuntu-latest
+  steps:
+    - run: npx -y @agnox/mcp-server@latest digest
+      env:
+        AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+```
+
+Both send the run attempt, so using both never posts the same attempt twice.
+
+---
+
 ## Related
 
 - [Native Playwright Reporter →](./playwright-reporter)

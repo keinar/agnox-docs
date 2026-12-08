@@ -6,6 +6,16 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Slack Pipeline Digest (`@agnox/mcp-server` v2.8.0).** A sharded CI pipeline no longer floods Slack with one alert per job: Agnox sends one message per pipeline run. It is deterministic and uses no AI tokens.
+  - **Content:** the Release Gate verdict (`READY`, `REVIEW_REQUIRED`, `BLOCKED`) and its reason, and the pass rate with its change against the previous run of the same workflow. It also lists tests newly failing, suspected product regressions, the failures still blocking (grouped by shared error), and quarantined or flaky failures that do not block. Re-run jobs replace earlier failures.
+  - **Setup:** **Settings → Connectors → Slack → Pipeline Digest** (`slackDigestEvents`) sends it on every pipeline run, when the gate is not ready, or only when it is blocked. **Send Test Digest** posts a sample. While the digest is on, External CI runs grouped as `<workflow> #<run number>` skip their per-run Slack alert. Other runs, Microsoft Teams and the generic webhook are unchanged.
+  - **GitHub Actions webhook:** `POST /api/webhooks/ci/workflow-run?token=<organization id>`, subscribed to **Workflow runs** and signed with the organization's webhook secret, sends the digest when the workflow completes. No GitHub token is needed.
+  - **API:** `POST /api/v1/digest` takes `groupName` and optional `projectId`, `environment`, `runAttempt` and `dryRun`. It needs a Developer or Admin key and is limited to 10 requests per minute per organization. Without a Slack webhook it answers `422 SLACK_NOT_CONFIGURED`, unless it is a dry run.
+  - **CLI and MCP:** `agnox digest` (any CI; in GitHub Actions the group and run attempt are found automatically) and the new `send_run_digest` tool (16 tools in all).
+  - **No duplicates:** the same pipeline run attempt is posted once, even when GitHub redelivers the webhook or both the webhook and `agnox digest` are set up. A re-run of failed jobs is a new attempt and gets its own digest.
+  - **Deep links:** the dashboard opens a run group directly from `?projectId=` and `?groupName=`.
+  - **Migration:** run `migrations/047-slack-pipeline-digest.ts`. It removes malformed `slackDigestEvents` values and creates the `pipeline_digest_deliveries` indexes.
+  - See [Slack Notifications → Pipeline Digest](docs/integrations/slack.md#pipeline-digest).
 - **Tokenless Smart PR: Public API, CLI and MCP (`@agnox/mcp-server` v2.7.0).** Smart PR Routing now runs with an API key, with no webhook secret and no GitHub personal access token.
   - **API:** `POST /api/v1/smart-pr` takes `changedFiles` (trimmed, deduplicated, first 500 used) and optional `projectId`, `env`, `groupName`, `branch`, `repository` and `commitSha`. It makes the same selection as the PR webhook, including the blast-radius safety net, and queues an Agnox Hosted run of only the selected tests. It needs a Developer or Admin key and is limited to 10 requests per minute per organization.
   - **Dry run:** `dryRun: true` returns the selected paths and reasoning. It queues nothing and does not count against the run quota, but the AI selection still runs and may spend your AI tokens.

@@ -72,6 +72,7 @@ Limits are counted per organization, so every key in an organization shares one 
 | All `/api/v1` endpoints | 100 requests per minute per organization |
 | `POST /api/v1/executions` (trigger a run) | Also 10 per minute per organization |
 | `POST /api/v1/smart-pr` (Smart PR run or dry run) | Also 10 per minute per organization |
+| `POST /api/v1/digest` (Pipeline Digest or dry run) | Also 10 per minute per organization |
 | `POST /api/v1/reports` (upload a report) | Also 100 per minute per organization, so each shard of a sharded CI run can upload its own report |
 | Failed authentication (missing or invalid key) | 30 per minute per client IP address |
 
@@ -99,6 +100,7 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/executions` | Runs, newest first, each with its `runName` and `groupName`. Filters: `projectId`, `status` (comma-separated), `groupName` |
 | POST | `/api/v1/executions` | Trigger a run. Same body as `POST /api/ci/trigger`. `201 { taskId, cycleId? }` |
 | POST | `/api/v1/smart-pr` | [Smart PR](../ai-capabilities/pr-routing.md) for a list of changed files, with the API key (no webhook secret): the AI selects the tests and the run is queued, or previewed with `dryRun`. Developer or Admin key. See [Smart PR](#smart-pr) |
+| POST | `/api/v1/digest` | Send (or preview with `dryRun`) the Slack [Pipeline Digest](../integrations/slack.md#pipeline-digest) of a run group: one message for a whole CI pipeline run. No AI tokens. Developer or Admin key. See [Pipeline Digest](#pipeline-digest) |
 | GET | `/api/v1/executions/{taskId}` | One run with its counts |
 | POST | `/api/v1/reports` | Upload JUnit XML or Allure results as a finished run. `201 { taskId, status, format, summary, … }`. Developer or Admin key |
 | GET | `/api/v1/executions/{taskId}/failures` | Failed tests with error, signature, file, test key, linked test case and page context |
@@ -158,6 +160,61 @@ Without `dryRun`, `dispatched` is `true` and the answer adds `taskId`, `url` (th
 - It needs the Smart PR capability of your plan (`403 ENTITLEMENT_REQUIRED`) and **Smart PR Routing** turned on (`403 FEATURE_DISABLED`).
 - A project without run settings answers `422 RUN_SETTINGS_MISSING`.
 - A real run counts against the run quota.
+
+### Pipeline Digest
+
+`POST /api/v1/digest` sends the Slack [Pipeline Digest](../integrations/slack.md#pipeline-digest) of one CI pipeline run. The digest covers every job and shard of the run group (for example `Nightly #42`) and contains:
+- the Release Gate verdict;
+- the pass rate against the previous run of the same workflow;
+- new failures grouped by error, and suspected product regressions;
+- the quarantined and flaky tests that do not block.
+
+This is the digest the [Workflow runs webhook](./ci-and-webhooks.md#post-apiwebhooksciworkflow-run) sends, available to any CI. [`agnox digest`](../developer-tools/cli.md#agnox-digest) and the [`send_run_digest`](../developer-tools/mcp-server.md) MCP tool call it. It is deterministic and uses no AI tokens.
+
+| Field | Description |
+|---|---|
+| `groupName` | **Required.** Run group of the pipeline run. In GitHub Actions, the reporter names it `<workflow> #<run number>` |
+| `projectId` | Project of the run group. Default: the project whose runs carry the group, else the organization's first project. A project of another organization answers `404` |
+| `environment` | Only runs of this environment |
+| `dryRun` | `true` returns the digest without posting it. This works without a Slack webhook and ignores the digest setting. Default `false` |
+| `runAttempt` | Pipeline run attempt (`GITHUB_RUN_ATTEMPT`). With it, a digest already sent for this attempt (here or by the webhook) is not sent again |
+
+```bash
+curl -X POST https://api.agnox.dev/api/v1/digest -H "x-api-key: $AGNOX_API_KEY" -H "Content-Type: application/json" -d '{ "groupName": "Nightly #42", "dryRun": true }'
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "dispatched": false, "dryRun": true, "reason": "dry_run",
+    "groupName": "Nightly #42", "projectId": "64f…",
+    "digest": {
+      "gate": { "verdict": "BLOCKED", "summary": "Blocked: 4 tests failed outside quarantine." },
+      "passRate": { "rate": 97.6, "passed": 164, "failed": 4, "skipped": 3, "quarantinedFailures": 1 },
+      "previous": { "groupName": "Nightly #41", "rate": 99.4, "delta": -1.8, "verdict": "READY" },
+      "newFailures": { "total": 2, "groups": [ … ] },
+      "regressions": { "total": 1, "tests": [ … ] },
+      "otherBlocking": { "total": 1, "groups": [ … ] },
+      "notBlocking": { "quarantined": { "count": 1, "names": [ … ] }, "flaky": { "count": 2, "names": [ … ] } },
+      "links": { "group": "https://agnox.dev/dashboard?projectId=64f…&groupName=Nightly+%2342", "investigationHub": "…" }
+    }
+  }
+}
+```
+
+Without `dryRun`, the digest is posted to the organization's Slack webhook and `dispatched` is `true`. The organization's Pipeline Digest setting still applies. In these cases the API answers `200` with `dispatched: false`:
+
+| `reason` | Cause |
+|---|---|
+| `digest_disabled` | The Pipeline Digest is off |
+| `verdict_filtered` | The verdict is not one the organization selected |
+| `duplicate_delivery` | Already sent for this `runAttempt` |
+| `no_executions_found` | No CI or hosted runs of the group |
+
+These are errors:
+- `422 SLACK_NOT_CONFIGURED`: no Slack webhook is saved.
+- `502 SLACK_DELIVERY_FAILED`: Slack refused the message.
 
 ### Upload a report
 

@@ -245,6 +245,95 @@ A delivery that is authentic but cannot or should not start a run is acknowledge
 
 ---
 
+## POST `/api/webhooks/ci/workflow-run`
+
+The **Pipeline Digest** webhook. Point a GitHub **Workflow runs** webhook at it. When a workflow run completes, Agnox sends one Slack message for the whole run: every job and shard of the run group `<workflow> #<run number>`. See [Slack → Pipeline Digest](../integrations/slack#pipeline-digest) for what the digest contains and how to turn it on.
+
+> **Tokenless:** no GitHub personal access token is needed. The digest is built from the results the jobs reported to Agnox, and it uses no AI tokens.
+
+```
+https://api.agnox.dev/api/webhooks/ci/workflow-run?token=<organization-id>
+```
+
+In GitHub, go to the repository (or organization) **Settings → Webhooks → Add webhook**:
+- Set this URL as the **Payload URL**.
+- Set **Content type** to `application/json`.
+- Set **Secret** to the organization's webhook secret.
+- Under events, select only **Workflow runs**.
+
+### Query Parameters
+
+| Parameter | Required | Description |
+|-----------|----------|-------------|
+| `token` | Yes | Your organization ID (identifies the organization — it is **not** a credential) |
+| `projectId` | No | Project of the runs. Default: the project whose runs carry the group, else the organization's first project. A project of another organization answers `404` |
+| `env` | No | Only runs of this environment |
+
+### Authentication
+
+The same as [`POST /api/webhooks/ci/pr`](#post-apiwebhookscipr): `X-Hub-Signature-256` (GitHub signs every delivery with the webhook **Secret**), `X-Gitlab-Token`, `X-Agnox-Webhook-Token`, or HTTP Basic auth with the secret as the password.
+
+### What happens
+
+1. Only `workflow_run` deliveries with `action: "completed"` send anything. GitHub's `ping` and the `requested` / `in_progress` actions are acknowledged without sending.
+2. The run group is `"<workflow_run.name> #<workflow_run.run_number>"`, falling back to `workflow.name`. This is the group `@agnox/playwright-reporter` and `agnox report upload` give every job of the run by default. If you set `AGNOX_GROUP_NAME` or `--group` on the reporter, the webhook can't find those runs (`no_executions_found`). In that case, run `agnox digest --group <name>` instead.
+3. The org's **Pipeline Digest** setting (`slackDigestEvents`) decides whether this verdict is sent.
+4. The delivery is deduplicated by organization, project, run group and `workflow_run.run_attempt`. A redelivery of the same attempt is not posted again. A re-run of failed jobs is a new attempt and gets its own digest.
+
+### Response (200 OK)
+
+```json
+{
+  "success": true,
+  "data": {
+    "dispatched": true,
+    "groupName": "Nightly #42",
+    "projectId": "64f…",
+    "digest": {
+      "groupName": "Nightly #42",
+      "verdict": "BLOCKED",
+      "passRate": 97.6,
+      "passRateDelta": -1.8,
+      "previousGroupName": "Nightly #41",
+      "blockingFailures": 4,
+      "newFailures": 2,
+      "suspectedRegressions": 1,
+      "quarantinedFailures": 1,
+      "flakyTests": 2,
+      "jobs": 3,
+      "url": "https://agnox.dev/dashboard?projectId=64f…&groupName=Nightly+%2342"
+    }
+  }
+}
+```
+
+### Skipped deliveries (200 OK, nothing sent)
+
+| `reason` | Cause |
+|----------|-------|
+| `ignored_event` | Not a `workflow_run` delivery (for example GitHub's `ping`) |
+| `ignored_action` | A `workflow_run` delivery whose `action` is not `completed` |
+| `slack_not_configured` | No Slack webhook is saved |
+| `digest_disabled` | The Pipeline Digest is off (**Settings → Connectors → Slack**) |
+| `no_executions_found` | No CI or hosted runs of this group in the project |
+| `verdict_filtered` | The Release Gate verdict is not one the organization selected |
+| `duplicate_delivery` | A digest was already sent for this run attempt |
+| `no_project` | The organization has no project |
+
+### Errors
+
+| Status | Cause |
+|--------|-------|
+| 400 | Missing or invalid `token`, or a `workflow_run` without `name` and `run_number` |
+| 401 | Missing or invalid webhook credential |
+| 403 | No webhook secret configured |
+| 404 | Organization not found, or `projectId` is not a project of the organization |
+| 502 | Slack did not accept the digest. Redeliver it from GitHub to retry. Slack gets one attempt here, but GitHub stops waiting after about 10 seconds, so a very slow Slack shows as a timeout in GitHub's delivery log instead |
+
+For any other CI, run [`agnox digest`](../developer-tools/cli#agnox-digest) as the last step of the pipeline, or call [`POST /api/v1/digest`](./public-api-v1#pipeline-digest).
+
+---
+
 ## List Executions
 
 ### GET `/api/executions`

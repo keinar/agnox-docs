@@ -99,6 +99,7 @@ Results go to stdout and diagnostics to stderr, so you can pipe `--json` output 
 | `agnox runs failures <taskId>` | Failed tests of one run |
 | `agnox trigger` | Start a hosted run, and optionally wait for it to finish |
 | `agnox smart-pr` | Smart PR with the API key: the AI selects the tests for your changed files (from `git diff` or a list) and Agnox runs only those, or previews the selection with `--dry-run` |
+| `agnox digest` | Send the Slack Pipeline Digest of a CI pipeline run: the Release Gate verdict, the pass rate against the previous run and new failures, in one message (`--dry-run` to preview) |
 | `agnox report upload` | Upload JUnit XML or Allure results as a run |
 | `agnox gate check` | Release Readiness Gate: `READY`, `REVIEW_REQUIRED` or `BLOCKED` for CI |
 | `agnox audit pr` | PR Test Auditor: flags focused or skipped tests, hard waits, forced clicks and weakened assertions in a pull request diff (no API key needed) |
@@ -147,7 +148,7 @@ Checks, in order:
 | API key | A key is found (environment, `.env` or `agnox login`) and the API accepts it |
 | Project | `--project`, `AGNOX_PROJECT_ID` or the project in `.mcp.json` is visible to the key |
 | Config files | Each of `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and `~/.copilot/mcp-config.json` that exists parses (JSONC is fine), has a valid `agnox` entry for that client's schema, and no repository file holds an API key |
-| MCP handshake | The server answers `initialize` and lists all 15 tools over stdio |
+| MCP handshake | The server answers `initialize` and lists all 16 tools over stdio |
 
 Each problem prints a one-line fix. Exit code `0` when nothing fails, `1` otherwise.
 
@@ -255,6 +256,55 @@ agnox smart-pr --from-git origin/develop --env staging
 ```
 
 When the branch is outside the project's branch filter, the command prints `Not dispatched: …` and exits 0. In GitHub Actions, check out with `fetch-depth: 0` so that `origin/main` exists for `--from-git`.
+
+### `agnox digest`
+
+```bash
+agnox digest [--group <name>] [--project-id <id>] [--env <environment>] [--dry-run] [--json]
+```
+
+Sends the Slack [Pipeline Digest](../integrations/slack.md#pipeline-digest) of a CI pipeline run and calls [`POST /api/v1/digest`](../api-reference/public-api-v1.md#pipeline-digest). It is one message for every job and shard of the run group. It is deterministic and spends no AI tokens.
+
+Run it as the last step of the pipeline, after every job has reported its results. It works in any CI. In GitHub Actions, the [Workflow runs webhook](../api-reference/ci-and-webhooks.md#post-apiwebhooksciworkflow-run) sends the same digest without this step.
+
+| Option | Description |
+|---|---|
+| `--group <name>` | Run group of the pipeline run. Default `AGNOX_GROUP_NAME`, else in GitHub Actions `<workflow> #<run number>` (the group the reporter and `report upload` give the runs). Required elsewhere |
+| `--project-id <id>` | Project of the run group. Default `AGNOX_PROJECT_ID`, else the project whose runs carry the group. `--project` works too |
+| `--env <environment>` | Only runs of this environment |
+| `--dry-run` | Print the digest and post nothing. No Slack webhook is needed |
+| `--json` | Print the API answer as JSON |
+
+The organization's Pipeline Digest setting applies. When the digest is off, or the verdict is not one the organization selected, the command prints why and exits 0. In GitHub Actions it sends `GITHUB_RUN_ATTEMPT`, so the webhook and this command never post the same attempt twice. Without a Slack webhook, the API answers `422` and the command exits 1.
+
+```bash
+agnox digest --group "Nightly #42" --dry-run
+# Pipeline Digest preview for Nightly #42 (dry run): nothing was posted.
+# Release Gate:  BLOCKED
+# Pass rate:     97.6% (▼ 1.8 pts vs Nightly #41)
+# Blocking:      4 (2 new, 1 suspected regression)
+# Not blocking:  1 quarantined, 2 flaky
+# Jobs:          3
+# New today (2):
+#   checkout › pays with a saved card
+#   checkout › pays with a new card
+# Suspected regressions (1):
+#   login › rejects an expired session
+# Open:          https://agnox.dev/dashboard?projectId=64f…&groupName=Nightly+%2342
+```
+
+In GitHub Actions, run it in a final job that needs every test job:
+
+```yaml
+digest:
+  needs: [e2e]
+  if: always()
+  runs-on: ubuntu-latest
+  steps:
+    - run: npx -y @agnox/mcp-server@latest digest
+      env:
+        AGNOX_API_KEY: ${{ secrets.AGNOX_API_KEY }}
+```
 
 ### `agnox report upload`
 
