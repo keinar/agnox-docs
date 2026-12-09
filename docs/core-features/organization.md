@@ -64,7 +64,7 @@ For pilots and special agreements, the Agnox team can enable or disable a single
 
 ### Deleting a Project (Freeing a Slot)
 
-Admins can delete a project in **Settings → Run Settings → Danger Zone** to free a project slot on their plan. After a confirmation dialog, Agnox removes the project together with its run settings, environment variables, test structure and CRON schedules. **Executions, test cases and test cycles are kept** for history and usage accounting. The organization's last remaining project cannot be deleted — create another project first.
+Admins can delete a project in **Settings → Run Settings → Danger Zone** to free a project slot on their plan. To confirm, type the project's exact name. Agnox then permanently removes the project and everything it owns: executions and their reports, test cases and folders, test cycles and their comments, CRON schedules, run settings, environment variables, test structure, automation plans and external investigations. Other projects are not affected. Runs from the current month stay counted toward the monthly run quota. The organization's last remaining project cannot be deleted (create another project first), and a project with runs still pending or running cannot be deleted until they finish.
 
 ### Storage Tracking
 
