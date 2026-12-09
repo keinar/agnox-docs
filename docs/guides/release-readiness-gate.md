@@ -43,7 +43,7 @@ The gate then picks the release candidate:
    - otherwise, when it carries a commit, **every run of that commit** is evaluated;
    - otherwise the anchor run alone is evaluated.
 
-Each test counts **once, with its latest outcome** across the evaluated runs. A re-run of a failed job in the same workflow run, which lands in the same group, therefore replaces the earlier failure. A test that ran in several browsers (Playwright projects) counts as failed when its latest outcome in **any** of them is a failure. Every shard of a sharded suite counts.
+Each test counts **once, with its latest outcome** across the evaluated runs. A re-run of a failed job in the same workflow run, which lands in the same group, therefore replaces the earlier failure. A test that ran in several browsers (Playwright projects) counts as failed when its latest outcome in **any** of them is a failure. Every shard of a sharded suite counts, and a missing shard fails the [`shard_completeness`](#checks) check.
 
 :::tip Gate on one workflow run
 In GitHub Actions, the reporter and `agnox report upload` group every job of a workflow run as `<workflow name> #<run number>`. Pass the same group to the gate (`--group "${{ github.workflow }} #${{ github.run_number }}"`) to evaluate exactly the runs of the current pipeline.
@@ -60,6 +60,8 @@ In GitHub Actions, the reporter and `agnox report upload` group every job of a w
 | Pass rate threshold | `pass_rate` | The effective pass rate is below **Minimum pass rate**. The effective pass rate is passed ÷ (passed + unquarantined failures); quarantined failures and skipped tests are left out. Uses the **Below the minimum** severity; the default is Blocked. It warns when there is no test result to compute it from. |
 | Quarantine and flake debt | `flake_debt` | **Warns** when the evaluated tests include more quarantined tests than **Max quarantined tests**, or more than **Max flaky share** percent graded D or F by the [Stability Score](../core-features/stability-and-quarantine.md). |
 | Required suites reported | `required_suites` | A **required tool** or **required run name** did not report in the evaluated runs. Uses the **Missing a required suite** severity; the default is Blocked. With no runs at all, it follows the CI evidence severity instead. |
+| All shards reported | `shard_completeness` | A sharded job is missing a shard. Run names ending in ` <k>/<N>` (`e2e 1/4`, the reporter's default name for a sharded job in GitHub Actions) are grouped by job and shard count, and every index from 1 to N must have a run. A shard still in progress counts as present, and a re-run shard counts once. The summary and `evidence.missing` name the missing shards, for example `e2e 2/4`. Uses the **Missing a shard** severity; the default is Blocked. It passes when no run is sharded, or when the gate evaluated a single run. |
+| Test count stable | `test_count_drop` | Fewer tests ran than in the **previous finished pipeline of the same CI workflow and branch**, by more than **Max test count drop**. The previous pipeline must have run at least **Min baseline tests**. Each test counts once, as in the other checks. Uses the **Test count dropped** severity; the default is Blocked. It passes when there is no previous pipeline, when the runs carry no CI workflow name (`@agnox/playwright-reporter` 2.9.0+ and `agnox report upload` record it in CI), and while runs of the pipeline are still in progress (the CI evidence check warns then). |
 
 The verdict is **Blocked** when any check fails, **Review Required** when none fails but at least one warns, and **Ready** otherwise.
 
@@ -84,6 +86,10 @@ Each project has a Release Gate Policy. Projects that never changed it use the b
 | Required tools | `requiredTools` | none |
 | Required run names | `requiredRunNames` | none |
 | Missing a required suite | `missingSuiteSeverity` | `fail` (Blocked) |
+| Missing a shard | `missingShardSeverity` | `fail` (Blocked) |
+| Max test count drop (%, 0–100; `100` turns the check off) | `maxTestCountDropPercent` | `20` |
+| Min baseline tests (1–100000) | `testCountDropMinBaseline` | `10` |
+| Test count dropped | `testCountDropSeverity` | `fail` (Blocked) |
 
 Change the policy in **Settings → Run Settings → Release Gate Policy**. Admins and developers can edit it; other roles see it read-only.
 

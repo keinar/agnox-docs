@@ -16,11 +16,8 @@ Automatically generate a structured, Jira-ready bug report from a failed executi
 
 1. Open any **FAILED** or **ERROR** execution in the Investigation Hub drawer.
 2. Click **Auto Bug** (Sparkles icon) at the top of the drawer.
-3. Agnox fetches the execution's full log output. If the output exceeds 80,000 characters, it is **smart-truncated**:
-   - **First 10%** (container start-up context) — preserved
-   - **Last 90%** (where errors concentrate) — preserved
-   - A `[LOG TRUNCATED]` marker is inserted so you always know where the crop occurred
-4. The AI analyses the truncated log and generates a structured report:
+3. Agnox gathers the run's evidence: its error output (up to 5,000 characters), its log (up to 80,000 characters) and the run's failed tests. Secrets are redacted first. A longer log keeps its first 1,000 characters and its end, where errors concentrate, with a `[TRUNCATED: N chars]` marker where it was cut.
+4. One AI call generates a structured report:
    - **Title** — concise bug title
    - **Steps to Reproduce** — ordered list
    - **Expected Behavior** and **Actual Behavior**
@@ -31,16 +28,16 @@ Automatically generate a structured, Jira-ready bug report from a failed executi
 
 ---
 
-## AI Pipeline
+## Reuse of Diagnoses
 
-The Auto-Bug Generator uses the [Dual-Agent (Actor-Critic) architecture](./configuration#dual-agent-actor-critic-architecture):
+The report reuses the [Root Cause Analysis](./root-cause-analysis) diagnoses already cached for the run's failed tests, so those tests cost no new analysis. The model diagnoses at most 5 more failed tests, and caches those diagnoses in turn, so a later **Ask AI** on the same failure answers from the cache.
 
-1. **Analyzer** (temperature 0.4) — reads the logs and generates the initial structured report
-2. **Critic** (temperature 0.0) — validates every field against the raw log evidence; overrides any hallucinated file paths or unsupported claims
+All evidence is passed to the model as clearly marked data, never as instructions.
 
 ---
 
 ## Related
 
+- [Root Cause Analysis →](./root-cause-analysis)
 - [AI Configuration & BYOK →](./configuration)
 - [Flakiness Detective →](./flakiness-detective)

@@ -80,7 +80,7 @@ These runs still alert individually:
 - Runs without a CI run id that have no group, or a fixed group name such as `web` or `Daily Sanity` (reporters before 2.9.0).
 - Agnox Hosted runs and local runs.
 
-Microsoft Teams and the generic webhook still receive every run.
+Microsoft Teams and the generic webhook still receive every run. The generic webhook can also receive the digest itself as a signed `pipeline.digest.ready` event, with or without a Slack URL: see [Webhooks](./webhooks.md).
 
 ### Turning it on
 
@@ -111,7 +111,7 @@ The **Connectors** settings page also has:
 - **Linear** — create Linear issues from the Investigation Hub or the Auto Bug modal ([Linear →](./linear))
 - **Monday.com** — create board items from the Investigation Hub or the Auto Bug modal ([Monday.com →](./monday))
 - **Microsoft Teams** — Adaptive Card notifications through a Teams Workflows webhook ([MS Teams →](./ms-teams))
-- **Generic Webhook** — signed `execution.finished` POST to any HTTPS endpoint ([Webhooks →](./webhooks))
+- **Generic Webhook** — signed `execution.finished` and `pipeline.digest.ready` POSTs to any HTTPS endpoint ([Webhooks →](./webhooks))
 - **GitHub / GitLab / Azure DevOps / Bitbucket** — personal access tokens for CI context and pull request comments
 
 A **Connected** badge appears once credentials are stored. Admins get a **Test Connection** (or **Send Test**) button on Jira, Linear, Monday.com, the generic webhook, Slack and Teams.

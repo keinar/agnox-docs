@@ -100,10 +100,11 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/executions` | Runs, newest first, each with its `runName` and `groupName`. Filters: `projectId`, `status` (comma-separated), `groupName` |
 | POST | `/api/v1/executions` | Trigger a run. Same body as `POST /api/ci/trigger`. `201 { taskId, cycleId? }` |
 | POST | `/api/v1/smart-pr` | [Smart PR](../ai-capabilities/pr-routing.md) for a list of changed files, with the API key (no webhook secret): the AI selects the tests and the run is queued, or previewed with `dryRun`. Developer or Admin key. See [Smart PR](#smart-pr) |
-| POST | `/api/v1/digest` | Send (or preview with `dryRun`) the Slack [Pipeline Digest](../integrations/slack.md#pipeline-digest) of a run group: one message for a whole CI pipeline run. No AI tokens. Developer or Admin key. See [Pipeline Digest](#pipeline-digest) |
+| POST | `/api/v1/digest` | Send (or preview with `dryRun`) the [Pipeline Digest](../integrations/slack.md#pipeline-digest) of a run group to Slack and/or the Generic Webhook: one message for a whole CI pipeline run. No AI tokens. Developer or Admin key. See [Pipeline Digest](#pipeline-digest) |
 | GET | `/api/v1/executions/{taskId}` | One run with its counts |
 | POST | `/api/v1/reports` | Upload JUnit XML or Allure results as a finished run. `201 { taskId, status, format, summary, … }`. Developer or Admin key |
 | GET | `/api/v1/executions/{taskId}/failures` | Failed tests with error, signature, file, test key, linked test case and page context |
+| GET | `/api/v1/executions/{taskId}/results` | Every test result of a run (passed, failed, skipped, flaky…), paged, with counts by status. `status` (comma-separated), `limit` (default 100, at most 500), `offset` or `page`. See [Results](#results) |
 | GET | `/api/v1/test-cases` | Test cases of a project. `projectId` (required), `folderPath`, `tags`, `quarantined` |
 | GET | `/api/v1/test-cases/{id}` | One test case with steps. `id` is an id or a tcId such as `AG-TC-12` |
 | POST | `/api/v1/test-cases/quarantine` | Quarantine or release a test, by `testCaseId` or by `projectId` + `testKey` |
@@ -163,7 +164,7 @@ Without `dryRun`, `dispatched` is `true` and the answer adds `taskId`, `url` (th
 
 ### Pipeline Digest
 
-`POST /api/v1/digest` sends the Slack [Pipeline Digest](../integrations/slack.md#pipeline-digest) of one CI pipeline run. The digest covers every job and shard of the run group (for example `Nightly #42`) and contains:
+`POST /api/v1/digest` sends the [Pipeline Digest](../integrations/slack.md#pipeline-digest) of one CI pipeline run. The digest covers every job and shard of the run group (for example `Nightly #42`) and contains:
 - the Release Gate verdict;
 - the pass rate against the previous run of the same workflow;
 - new failures grouped by error, and suspected product regressions;
@@ -177,7 +178,7 @@ This is the digest the [Workflow runs webhook](./ci-and-webhooks.md#post-apiwebh
 | `groupName` | Run group of the pipeline run, for runs recorded without a run id (older reporters). In GitHub Actions, the reporter names it `<workflow> #<run number>`. Required without `runId` |
 | `projectId` | Project of the pipeline run. Default: the project whose runs carry the run id or the group, else the organization's first project. A project of another organization answers `404` |
 | `environment` | Only runs of this environment |
-| `dryRun` | `true` returns the digest without posting it. This works without a Slack webhook and ignores the digest setting. Default `false` |
+| `dryRun` | `true` returns the digest without posting it. This works without any channel configured and ignores the digest setting. Default `false` |
 | `runAttempt` | Pipeline run attempt (`GITHUB_RUN_ATTEMPT`; a numeric string is accepted). With it, a digest already sent for this attempt of the pipeline run (here or by the webhook, by run id or by group) is not sent again |
 
 When `runId` is given, the runs carrying it are used. If none carries it yet, `groupName` is used. A group whose runs carry a run id is narrowed to the newest run's id, so a fixed group name never merges several pipeline runs. The answer's `groupName` and `runId` say which runs the digest covers.
@@ -207,7 +208,7 @@ curl -X POST https://api.agnox.dev/api/v1/digest -H "x-api-key: $AGNOX_API_KEY" 
 }
 ```
 
-Without `dryRun`, the digest is posted to the organization's Slack webhook and `dispatched` is `true`. The organization's Pipeline Digest setting still applies. In these cases the API answers `200` with `dispatched: false`:
+Without `dryRun`, the digest is sent to the organization's Slack webhook and, when the [Generic Webhook](../integrations/webhooks.md) subscribes to `pipeline.digest.ready`, to the webhook as a signed event. `dispatched` is `true` when at least one channel accepted it, and `channels` gives the result per channel (`{ "slack": { "sent": true, "status": 200 }, "webhook": { "sent": false, "error": "…" } }`); a channel that failed while another succeeded is not retried. The organization's Pipeline Digest setting applies to both channels. In these cases the API answers `200` with `dispatched: false`:
 
 | `reason` | Cause |
 |---|---|
@@ -217,8 +218,8 @@ Without `dryRun`, the digest is posted to the organization's Slack webhook and `
 | `no_executions_found` | No CI or hosted runs of the run id or the group |
 
 These are errors:
-- `422 SLACK_NOT_CONFIGURED`: no Slack webhook is saved.
-- `502 SLACK_DELIVERY_FAILED`: Slack refused the message.
+- `422 SLACK_NOT_CONFIGURED`: no channel is configured: no Slack webhook is saved and the Generic Webhook is not subscribed to `pipeline.digest.ready`.
+- `502 SLACK_DELIVERY_FAILED`: every configured channel refused the digest.
 
 ### Upload a report
 
@@ -333,6 +334,75 @@ It reads stored data only: no AI tokens, no writes. Lists are capped at 20.
 ```
 
 `testIds` and `domSnapshot` are the locator context the Playwright reporter captured at the moment of failure, the input for repairing a broken locator.
+
+### Results
+
+`GET /api/v1/executions/{taskId}/results` returns every stored test result of a run, not only the failures, in the order the run recorded them.
+
+| Query | Description |
+|---|---|
+| `status` | Comma-separated, case-insensitive normalized statuses: `PASSED`, `FAILED`, `SKIPPED`, `FLAKY`. Default: every result. Any other value is a `400` (`INVALID_REQUEST`) |
+| `limit` | Page size, default `100`. Values above `500` are clamped to `500` |
+| `offset` | Results to skip, default `0` |
+| `page` | 1-based page number, a shorthand for `offset = (page - 1) × limit`. Sending both `page` and `offset` is a `400` |
+
+Each result has a stored `status` and a `normalizedStatus`:
+
+| `normalizedStatus` | Stored `status` |
+|---|---|
+| `FAILED` | `failed`, `timedOut`, `interrupted` |
+| `SKIPPED` | `skipped` |
+| `FLAKY` | `flaky`, or `passed` after a retry: `attemptCount` above 1, `retryIndex` above 0, or another result with the same `testId` in the run that is `failed`, `timedOut` or `interrupted` |
+| `PASSED` | `passed`, not retried |
+| `OTHER` | any other value (cannot be used as a filter) |
+
+Runs from the [Playwright reporter](../integrations/playwright-reporter.md) or a report upload store one result per attempt, so a test that failed and then passed on retry appears as a `FAILED` row and a `FLAKY` row with the same `testId`, the later row being the later attempt. The failed attempt rows of a flaky test stay `FAILED` (they are attempts, and count in `counts.failed`), with `passedOnRetry: true` like the `FLAKY` row. Agnox Hosted runs store one result per test with its number of attempts in `attemptCount`, so a flaky test is one `FLAKY` row. `retryIndex` (`0` for the first attempt) is set on every attempt of a retried test in a report upload, and on failed attempts the Playwright reporter sent with page context; otherwise it is `null`. Agnox Hosted runs store one result per test, with the number of attempts in `attemptCount`; a `PASSED` result with an `attemptCount` above 1 passed on retry.
+
+```bash
+curl -H "x-api-key: $AGNOX_API_KEY" \
+  "https://api.agnox.dev/api/v1/executions/run-k3j2/results?status=FAILED,FLAKY&limit=50&page=1"
+```
+
+```json
+{
+  "success": true,
+  "data": {
+    "taskId": "run-k3j2",
+    "projectId": "665f…",
+    "status": "FAILED",
+    "counts": { "total": 120, "passed": 114, "failed": 3, "skipped": 2, "flaky": 1, "other": 0 },
+    "items": [
+      {
+        "testId": "8e1c…",
+        "testKey": "4c1f…",
+        "testCaseId": "6650…",
+        "name": "checkout › pays with card",
+        "file": "tests/checkout.spec.ts",
+        "status": "timedOut",
+        "normalizedStatus": "FAILED",
+        "passedOnRetry": false,
+        "durationMs": 30012,
+        "attemptCount": null,
+        "retryIndex": 1,
+        "error": "Test timeout of 30000ms exceeded.",
+        "errorLocation": { "file": "tests/checkout.spec.ts", "line": 42 },
+        "failureSignature": "a1b2c3d4e5f6a7b8c9d0e1f2",
+        "isQuarantined": false,
+        "steps": ["open cart", "pay"]
+      }
+    ],
+    "total": 4,
+    "limit": 50,
+    "offset": 0,
+    "hasMore": false
+  }
+}
+```
+
+- `counts` covers every result of the run, whatever the `status` filter and page; `total`, `hasMore` and `items` cover the filtered results.
+- `error` has its ANSI color codes removed and is cut at 8,192 characters. `testKey`, `testCaseId`, `file`, `error`, `errorLocation`, `failureSignature`, `attemptCount` and `retryIndex` are `null` when the run did not record them; `steps` is empty.
+- No page context is returned: for the URL, console and network errors and DOM snapshot of a failure, use [`/failures`](#failures).
+- A run of another organization, a deleted run and an unknown `taskId` answer `404` (`NOT_FOUND`).
 
 ### Quarantine
 

@@ -15,13 +15,30 @@ Root Cause Analysis explains why a test failed and suggests a fix. Open a failed
 
 ## How a Diagnosis Is Built
 
-1. **Evidence.** Agnox collects the test's error, its logs, and the runtime context captured at the moment of failure: page URL, console errors, failed network requests, page errors and a page snapshot. An [Adapter](../integrations/overview) gives the richest context.
-2. **Analyzer.** The model produces a structured root cause and a suggested fix.
-3. **Critic.** A second pass checks every claim against the raw logs and removes anything they don't support.
+1. **Evidence.** Agnox collects the failed test's name, status, duration, retry, error message, run, group, environment, base URL and Docker image, plus the runtime context captured at the moment of failure: page URL and title, page errors, console errors, failed network requests and a page snapshot (capped). An [Adapter](../integrations/overview) gives the richest context. For GitHub runs, it also adds the [failing test's code and recent changes](#github-code-context).
+2. **Diagnosis.** One call to your organization's AI model returns a **Root Cause** and a **Suggested Fix**. The model is told to base its answer only on the data provided.
 
-The result is developer-facing Markdown. Agnox records the AI model that produced each diagnosis alongside the run.
+All of this data has secrets redacted first, and is passed to the model as clearly marked data, never as instructions.
 
-Diagnoses are cached by failure fingerprint. When the same failure happens again, **Ask AI** answers from the cache without a new AI call.
+Diagnoses are cached per organization by failure fingerprint. When the same failure happens again, in this run or another, **Ask AI** answers from the cache without a new AI call.
+
+---
+
+## Classification
+
+The [Public API](../api-reference/public-api-v1.md#root-cause-analysis) and the MCP tool [`get_rca_analysis`](../developer-tools/mcp-server.md#tools) return the diagnosis together with a **classification** and the **evidence** behind it. The classification is rule-based: it uses no AI, and comes from signals Agnox already stores.
+
+| Signal | Classification |
+|--------|----------------|
+| `regressionSuspected`: the newest runs are a consistent failure streak | `likely_product_regression` |
+| `branchRegressionSuspected`: fails on a feature branch while the base branch is clean | `likely_product_regression` |
+| The failure cluster's correlation (with its `low` / `medium` / `high` confidence) | `likely_product_regression`, `likely_broken_test`, `likely_environment`, `likely_test_data` or `likely_flaky` |
+| Auto-quarantined as flaky | `likely_flaky` |
+| Stability grade D or F | `likely_flaky` |
+
+When signals disagree, the strongest wins: product regression, then broken test, environment, test data, and flaky last. A test that looks like a regression is never reported as flaky. `evidence` lists every signal that fired, strongest first. With no signal, the classification is `unknown` and `evidence` is empty. A manual quarantine is not evidence.
+
+The dashboard's **AI Analysis** tab shows the diagnosis only.
 
 ---
 

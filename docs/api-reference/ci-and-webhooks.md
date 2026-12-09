@@ -288,6 +288,7 @@ The same as [`POST /api/webhooks/ci/pr`](#post-apiwebhookscipr): `X-Hub-Signatur
   "success": true,
   "data": {
     "dispatched": true,
+    "channels": { "slack": { "sent": true, "status": 200 } },
     "groupName": "Nightly #42",
     "runId": "47960683846",
     "projectId": "64f…",
@@ -316,7 +317,7 @@ The same as [`POST /api/webhooks/ci/pr`](#post-apiwebhookscipr): `X-Hub-Signatur
 |----------|-------|
 | `ignored_event` | Not a `workflow_run` delivery (for example GitHub's `ping`) |
 | `ignored_action` | A `workflow_run` delivery whose `action` is not `completed` |
-| `slack_not_configured` | No Slack webhook is saved |
+| `no_channel_configured` | No Slack webhook is saved, and the [Generic Webhook](../integrations/webhooks.md) is not subscribed to `pipeline.digest.ready` |
 | `digest_disabled` | The Pipeline Digest is off (**Settings → Connectors → Slack**) |
 | `no_executions_found` | No CI or hosted runs of this run id or group in the project |
 | `verdict_filtered` | The Release Gate verdict is not one the organization selected |
@@ -331,7 +332,7 @@ The same as [`POST /api/webhooks/ci/pr`](#post-apiwebhookscipr): `X-Hub-Signatur
 | 401 | Missing or invalid webhook credential |
 | 403 | No webhook secret configured |
 | 404 | Organization not found, or `projectId` is not a project of the organization |
-| 502 | Slack did not accept the digest. Redeliver it from GitHub to retry. Slack gets one attempt here, but GitHub stops waiting after about 10 seconds, so a very slow Slack shows as a timeout in GitHub's delivery log instead |
+| 502 | No channel accepted the digest (Slack and, when subscribed, the Generic Webhook). Redeliver it from GitHub to retry. Each channel gets one attempt here, but GitHub stops waiting after about 10 seconds, so a very slow endpoint shows as a timeout in GitHub's delivery log instead |
 
 For any other CI, run [`agnox digest`](../developer-tools/cli#agnox-digest) as the last step of the pipeline, or call [`POST /api/v1/digest`](./public-api-v1#pipeline-digest).
 

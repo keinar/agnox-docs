@@ -144,14 +144,10 @@ When a test fails:
 
 1. Click the execution row to open the Investigation Hub.
 2. Switch to the **AI Analysis** tab and click **Ask AI** on the failed test.
-3. The two-step pipeline generates a diagnosis:
-   - **Analyzer** — generates a structured root-cause and suggested fix
-   - **Critic** — validates every claim against raw logs, eliminating hallucinations
-4. The final output is clean, developer-facing Markdown.
+3. One call to your organization's AI model returns a **Root Cause** and a **Suggested Fix**, based on the test's error and the runtime context captured at failure. Secrets are redacted before anything is sent.
+4. The diagnosis is cached by failure fingerprint, so the same failure in another run is answered without a new AI call.
 
-With a GitHub token connected, the diagnosis also uses the failing test's code and the diff since its last passing commit, and shows a **GitHub context** badge. **Re-analyze** skips the cached diagnosis and runs it again with fresh context. See [Root Cause Analysis →](../ai-capabilities/root-cause-analysis).
-
-**AI Model Artifact Persistence:** The specific `aiModel` used for the analysis is recorded as an immutable artifact alongside the execution, ensuring you always know which model generated the diagnosis, even if the organization's default model changes later.
+With a GitHub token connected, the diagnosis also uses the failing test's code and the diff since its last passing commit, and shows a **GitHub context** badge. **Re-analyze** skips the cached diagnosis and runs it again with fresh context. Through the Public API and MCP server, the diagnosis also comes with a rule-based classification (such as `likely_product_regression` or `likely_flaky`) and its evidence. See [Root Cause Analysis →](../ai-capabilities/root-cause-analysis).
 
 AI analysis can be disabled per-organization in **Settings → Features**.
 

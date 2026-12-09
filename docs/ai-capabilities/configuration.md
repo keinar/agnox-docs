@@ -83,33 +83,13 @@ When no key is configured, AI endpoints answer **`403`** with `{ success: false,
 
 ---
 
-## Dual-Agent (Actor-Critic) Architecture
+## Keeping AI Output Grounded
 
-Several AI features use a **Dual-Agent pipeline** to deliver high-quality, hallucination-resistant output:
+Every AI call gets its logs, documents and page snapshots with secrets redacted, and as clearly marked data that the model is told never to follow as instructions.
 
-```
-┌──────────────────────────────────────────────────────────────────┐
-│  STEP 1: Analyzer (Actor)                                        │
-│  Temperature: 0.4  — creative, generates suggestions             │
-│  Output: Structured JSON                                         │
-└───────────────────────────┬──────────────────────────────────────┘
-                            │ structured output
-                            ▼
-┌──────────────────────────────────────────────────────────────────┐
-│  STEP 2: Critic (Evaluator)                                      │
-│  Temperature: 0.0  — deterministic, no creativity               │
-│  Input: Raw evidence + Analyzer output                           │
-│  Task: Validate every claim. Override hallucinated suggestions.  │
-│  Output: Final developer-facing Markdown                         │
-└──────────────────────────────────────────────────────────────────┘
-```
-
-**Why two passes?**
-- The Analyzer (0.4 temperature) generates creative, detailed suggestions but can occasionally hallucinate file names or APIs not present in the logs.
-- The Critic (0.0 temperature, fully deterministic) cross-checks every claim against raw evidence. Any suggestion not grounded in the provided data is overridden before it reaches you.
-- This pattern prevents the most common failure mode of single-pass LLM analysis: confident but wrong answers.
-
-Features using this pattern: **Root Cause Analysis**, **Auto-Bug Generator**, **Smart Test Optimizer**, **Spec-to-Test Generation** (4-stage pipeline).
+- **[Root Cause Analysis](./root-cause-analysis)** makes one call per failed test, told to base its answer only on the data provided. Its classification (product regression, broken test, flaky and so on) comes from rules, not from the model.
+- **[Auto-Bug Generator](./auto-bug)** makes one call per report and reuses cached Root Cause Analysis diagnoses.
+- **[Spec-to-Test Generation](./spec-to-test)** adds a separate **Critic** stage: it reviews the generated drafts against the spec's requirements and your existing tests, and drops any draft that matches no requirement, duplicates an existing test, or asserts behavior the spec doesn't describe.
 
 The **Automation Planner** ranks test cases and builds briefs without AI. Only its optional AI strategy calls your provider, with the test cases you selected.
 

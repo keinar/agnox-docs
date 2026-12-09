@@ -6,7 +6,7 @@ sidebar_position: 4
  
 # Smart Test Optimizer
 
-Convert selected test cases into clean, standardized **BDD (Behavior-Driven Development)** steps — with duplicate detection, edge-case suggestions, and a Dual-Agent validation pass to ensure quality.
+Convert selected test cases into clean, standardized **BDD (Behavior-Driven Development)** steps — with duplicate detection and edge-case suggestions.
 
 > **Requires:** `testOptimizer` feature flag enabled in **Settings → Features**.
 
@@ -17,23 +17,17 @@ Convert selected test cases into clean, standardized **BDD (Behavior-Driven Deve
 1. Navigate to **Test Cases**.
 2. Select one or more test cases using the checkboxes (up to **20 per batch**).
 3. Click **Optimize with AI** in the floating Bulk Actions bar.
-4. The optimizer runs a **two-pass pipeline**:
+4. The optimizer makes **one AI call** for the whole batch. For each test case it:
+   - Rewrites the existing steps in `Given / When / Then` BDD format
+   - Counts the duplicate steps it removed
+   - Proposes additional edge-case scenarios, with a short rationale
 
-   **Pass 1 — Analyzer (temperature 0.4)**
-   - Reads each test case's existing steps
-   - Rewrites them in `Given / When / Then` BDD format
-   - Identifies exact duplicate step text across cases
-   - Proposes additional edge-case scenarios
-
-   **Pass 2 — Critic (temperature 0.0)**
-   - Reviews each Analyzer output against the original steps
-   - Overrides any suggestion not grounded in the original intent
-   - Eliminates hallucinated steps
+   Agnox then checks the answer in code: results for IDs that were not in your selection, and repeated IDs, are dropped, so only the cases you selected can change.
 
 5. Results are presented in the **Optimized Test Cases** modal:
    - **Left pane:** Original steps
    - **Right pane:** Proposed BDD steps with rationale annotations
-   - **Edge Cases panel:** New scenarios recommended by the Analyzer
+   - **Edge Cases panel:** New scenarios the optimizer recommends
 
 ---
 

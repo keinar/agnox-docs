@@ -31,13 +31,13 @@ Agnox sits between your CI/CD pipeline and your test framework, bringing everyth
 
 | Capability | What it does |
 |---|---|
-| **AI Triage** | Dual-agent LLM pipeline analyzes failures, generates a root cause, and self-critiques to eliminate hallucinations |
+| **AI Triage** | On-demand AI diagnosis of each failed test (root cause and suggested fix, cached per failure), plus a rule-based classification: product regression, broken test, flaky, environment or test data |
 | **Flakiness Detective** | Detects unstable tests across historical runs, scores flakiness, and surfaces actionable recommendations |
 | **Stability & Quarantine** | Stable per-test identity across runs, stability grades, opt-in auto-quarantine and a one-click manual quarantine — quarantined-only failures no longer block your pipeline |
 | **Failure Correlation & Locator Healing** | Clusters recurring failures across runs and classifies their cause; suggests verified replacement locators for broken selectors |
 | **Smart PR Routing** | An AI reads your changed files and dispatches only the relevant tests — not the full suite. Start it from a push webhook, the API, `agnox smart-pr` or MCP, with no GitHub token |
 | **Test Cases** | Structured test repository with nested folder hierarchy, human-readable IDs (AG-TC-{n}), severity levels, case types, tags, and shareable deep links to any test case view |
-| **Test Optimizer** | A dual-agent analyzer rewrites test cases into clean BDD format and removes duplicate steps |
+| **Test Optimizer** | AI rewrites test cases into clean BDD format and removes duplicate steps |
 | **Quality Chatbot** | Ask natural-language questions about your test data — powered by a sanitized, AI-generated aggregation pipeline |
 | **Auto Bug Generation** | One click generates a structured bug report pre-filled with the AI's root cause analysis, ready to submit to Jira, Linear, or Monday.com |
 | **Spec-to-Test Generation** | Upload a PDF, DOCX, or Markdown spec — a 4-stage agentic pipeline (Extractor → Generator → Critic → Formatter) streams progress via SSE and generates draft test cases directly into your suite |
@@ -56,11 +56,11 @@ Agnox sits between your CI/CD pipeline and your test framework, bringing everyth
 
 ### AI-Powered Root Cause Analysis
 
-When tests fail, Agnox captures logs automatically and runs a **dual-agent LLM pipeline**:
+When a test fails, click **Ask AI** in the Investigation Hub:
 
-1. An **Analyzer** agent produces a structured root cause and suggested fix as JSON
-2. A **Critic** agent evaluates the analysis against the raw logs and overrides hallucinations
-3. The final, vetted analysis is rendered as developer-facing Markdown in the Investigation Hub
+1. Agnox sends the test's error and the runtime context captured at failure (page URL, console and network errors, page snapshot) to your model, with secrets redacted. For GitHub runs, it adds the failing test's code and the changes since its last pass
+2. One model call returns a structured **Root Cause** and **Suggested Fix**, cached per failure fingerprint so a repeated failure costs no AI tokens
+3. Through the Public API and MCP server, the diagnosis comes with a rule-based **classification** (product regression, broken test, flaky, environment or test data) and the evidence behind it
 
 Your LLM key stays yours. Agnox is **BYOK-only** (Bring Your Own Key): AI features run on your organization's own Gemini, OpenAI or Anthropic key, stored encrypted. Add the key in **Settings → AI Models** to enable AI — it unlocks every model tier, including deep-reasoning models, on every plan.
 
