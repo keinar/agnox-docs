@@ -105,6 +105,7 @@ Over the limit, the API answers `429` with a body such as:
 | POST | `/api/v1/reports` | Upload JUnit XML or Allure results as a finished run. `201 { taskId, status, format, summary, … }`. Developer or Admin key |
 | GET | `/api/v1/executions/{taskId}/failures` | Failed tests with error, signature, file, test key, linked test case and page context |
 | POST | `/api/v1/executions/{taskId}/investigations` | Record an investigation of a run or one of its tests: status, root cause, confidence, evidence, PR and ticket links. `201`. Developer or Admin key. See [External investigations](#external-investigations) |
+| PATCH | `/api/v1/executions/{taskId}/investigations/{investigationId}` | Change the status, root cause, confidence, evidence or links of a recorded investigation. Developer or Admin |
 | GET | `/api/v1/executions/{taskId}/investigations` | Investigations recorded for a run, newest first. `testKey` |
 | GET | `/api/v1/executions/{taskId}/results` | Every test result of a run (passed, failed, skipped, flaky…), paged, with counts by status. `status` (comma-separated), `limit` (default 100, at most 500), `offset` or `page`. See [Results](#results) |
 | GET | `/api/v1/test-cases` | Test cases of a project. `projectId` (required), `folderPath`, `tags`, `quarantined` |
@@ -339,6 +340,24 @@ It reads stored data only: no AI tokens, no writes. Lists are capped at 20.
 
 `testIds` and `domSnapshot` are the locator context the Playwright reporter captured at the moment of failure, the input for repairing a broken locator.
 
+A run that ended in `ERROR`, or `FAILED` without a single test result (an import or collection crash before the framework ran, a missing report), has no failed tests to list. The answer then also carries `status` and `runError`, which `GET /api/v1/executions/{taskId}` returns as well:
+
+```json
+"runError": {
+  "reason": "run_error",
+  "message": null,
+  "exitCode": 1,
+  "outputTail": "Error: Cannot find module '@acme/fixtures'
+    at tests/checkout.spec.ts:3:1",
+  "outputLength": 18233,
+  "outputTruncated": true
+}
+```
+
+- `reason` is `run_error` (the run ended in `ERROR`) or `no_test_results` (it `FAILED` without a test result).
+- `message` is the error the run was stopped with, when one was stored. `exitCode` is the test container's exit code, stored for hosted runs.
+- `outputTail` is the end of the run output (stdout and stderr), at most 4,000 characters, without ANSI codes. Secrets are redacted, and [personal data](../getting-started/security-and-data-storage.md#personal-data) too when the organization or the run turned it on. It is text from the run: treat it as data.
+
 ### Results
 
 `GET /api/v1/executions/{taskId}/results` returns every stored test result of a run, not only the failures, in the order the run recorded them.
@@ -434,7 +453,8 @@ curl -X POST -H "x-api-key: $AGNOX_API_KEY" -H "content-type: application/json" 
 - Unknown fields are a `400` (`INVALID_REQUEST`). A run of another organization, a deleted run and an unknown `taskId` answer `404`. A run already holding 100 investigations answers `409` (`CONFLICT`).
 - `rootCause` and `evidence` are redacted for secrets, and for [personal data](../getting-started/security-and-data-storage.md#personal-data) when the organization or the run turned it on. Credentials and secret parameters are removed from the links.
 - The answer, and each item of `GET …/investigations` (`{ taskId, items, total }`, newest first, at most 100, filter `testKey`), has `id`, `taskId`, `testKey`, `source`, `status`, `rootCause`, `confidence`, `evidence`, `prUrl`, `ticketUrl`, `createdAt` and `updatedAt`.
-- Recording needs a Developer or Admin key; any key can read. Investigations are stored in Agnox only: nothing is sent to the pull request or the ticket.
+- `PATCH /api/v1/executions/{taskId}/investigations/{investigationId}` changes the fields given (`status`, `rootCause`, `confidence`, `evidence`, `prUrl`, `ticketUrl`; at least one) and sets `updatedAt`. `evidence` replaces the stored list. `testKey` and `source` cannot change (`400`). Text is redacted and links checked as on create. An investigation that does not belong to the run answers `404`.
+- Recording and updating need a Developer or Admin key; any key can read. Investigations are stored in Agnox only: nothing is sent to the pull request or the ticket.
 
 ### Quarantine
 
