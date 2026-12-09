@@ -81,6 +81,7 @@ Update organization settings.
 |-------|------|-------------|
 | `name` | string | Organization name (2–100 characters) |
 | `aiAnalysisEnabled` | boolean | Enable/disable AI failure analysis |
+| `redactPii` | boolean | Redact personal data (emails, phone numbers, card numbers, national IDs) from every External CI and uploaded run received from now on, and from every AI prompt. Agnox Hosted run output stays secrets-only. Default `false`. Returned as `privacySettings.redactPii` by `GET` and `PATCH`. See [Security & Data Storage](../getting-started/security-and-data-storage.md#personal-data) |
 
 ### Response (200 OK)
 

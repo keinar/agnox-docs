@@ -148,7 +148,7 @@ Checks, in order:
 | API key | A key is found (environment, `.env` or `agnox login`) and the API accepts it |
 | Project | `--project`, `AGNOX_PROJECT_ID` or the project in `.mcp.json` is visible to the key |
 | Config files | Each of `.mcp.json`, `.cursor/mcp.json`, `.vscode/mcp.json` and `~/.copilot/mcp-config.json` that exists parses (JSONC is fine), has a valid `agnox` entry for that client's schema, and no repository file holds an API key |
-| MCP handshake | The server answers `initialize` and lists all 16 tools over stdio |
+| MCP handshake | The server answers `initialize` and lists all 18 tools over stdio |
 
 Each problem prints a one-line fix. Exit code `0` when nothing fails, `1` otherwise.
 
@@ -316,7 +316,8 @@ agnox report upload <file|dir|archive.zip>... [--format junit|allure|auto] [--pr
                     [--branch <name>] [--commit-sha <sha>] [--repository <owner/repo>] [--pr <n>]
                     [--run-url <url>] [--ci github|gitlab|azure|bitbucket|jenkins] [--no-ci-detect]
                     [--tool <name>] [--env <environment>] [--group <name>] [--local] [--run-name <name>]
-                    [--create-cycle | --cycle <id>] [--fail-on-failure] [--json]
+                    [--create-cycle | --cycle <id>] [--metadata-file <path>] [--redact-pii]
+                    [--fail-on-failure] [--json]
 ```
 
 Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them. In GitHub Actions the run is grouped with the other jobs of the same workflow run (`--group`, else `AGNOX_GROUP_NAME`, overrides it), and `--env` (default `AGNOX_ENVIRONMENT`, else `production`) accepts `development`, `qa`, `staging` and `production`.
@@ -333,6 +334,8 @@ agnox report upload target/surefire-reports --tool junit5 --branch main --commit
 # Uploading 12 report files (84 KB)…
 # Run report-1764496800000-1a2b3c4d FAILED — JUnit XML: 148 tests, 145 passed, 2 failed, 1 skipped, 3 flaky in 4m 12s
 ```
+
+`--metadata-file deploy-manifest.json` (default `AGNOX_METADATA_JSON`) stores a JSON object of run context with the run, such as the deployment or service versions tested: at most 3 levels of nesting and 16 KB, larger metadata is cut, never refused. A file that cannot be read or is not a JSON object stops the command before anything is uploaded. `--redact-pii` (or `AGNOX_REDACT_PII=true`) also redacts personal data from the run; see [Security & Data Storage](../getting-started/security-and-data-storage.md#personal-data).
 
 From an `allure-results` directory only `*-result.json` and `*-container.json` are sent, never attachments. Every option, the supported report fields and CI examples are on [JUnit XML & Allure Report Ingestion](../integrations/report-ingestion.md).
 

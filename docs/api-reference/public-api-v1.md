@@ -104,6 +104,8 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/executions/{taskId}` | One run with its counts |
 | POST | `/api/v1/reports` | Upload JUnit XML or Allure results as a finished run. `201 { taskId, status, format, summary, … }`. Developer or Admin key |
 | GET | `/api/v1/executions/{taskId}/failures` | Failed tests with error, signature, file, test key, linked test case and page context |
+| POST | `/api/v1/executions/{taskId}/investigations` | Record an investigation of a run or one of its tests: status, root cause, confidence, evidence, PR and ticket links. `201`. Developer or Admin key. See [External investigations](#external-investigations) |
+| GET | `/api/v1/executions/{taskId}/investigations` | Investigations recorded for a run, newest first. `testKey` |
 | GET | `/api/v1/executions/{taskId}/results` | Every test result of a run (passed, failed, skipped, flaky…), paged, with counts by status. `status` (comma-separated), `limit` (default 100, at most 500), `offset` or `page`. See [Results](#results) |
 | GET | `/api/v1/test-cases` | Test cases of a project. `projectId` (required), `folderPath`, `tags`, `quarantined` |
 | GET | `/api/v1/test-cases/{id}` | One test case with steps. `id` is an id or a tcId such as `AG-TC-12` |
@@ -237,6 +239,8 @@ These are errors:
 | `ciProvider`, `repository`, `branch`, `commitSha`, `prNumber`, `runUrl` | Git and CI details, as on the Ingest API |
 | `runName` | Name of the run, e.g. `"Android"`; shown as the run's label in the dashboard, matched by the release gate's required run names, and the name of a cycle from `createCycle`. `agnox report upload` defaults it to the GitHub Actions job (`GITHUB_JOB`) |
 | `createCycle`, `cycleId` | Opt in to a Test Cycle, as on the Ingest API |
+| `metadata` | Run context (deployment manifest, versions…), a JSON object. At most 3 levels of nesting and 16 KB: deeper values and, past 16 KB, the largest top-level keys are dropped, never refused. Stored as `ingestMeta.metadata`. `agnox report upload --metadata-file` |
+| `redactPii` | `true` also redacts personal data from this run. It cannot turn the organization's setting off. See [Security & Data Storage](../getting-started/security-and-data-storage.md#personal-data) |
 
 Send one request per device or platform (for example one for Android and one for iOS), with the same `groupName`: the files of one request become one run, and the same test in two of its files counts as a retry.
 
@@ -403,6 +407,34 @@ curl -H "x-api-key: $AGNOX_API_KEY" \
 - `error` has its ANSI color codes removed and is cut at 8,192 characters. `testKey`, `testCaseId`, `file`, `error`, `errorLocation`, `failureSignature`, `attemptCount` and `retryIndex` are `null` when the run did not record them; `steps` is empty.
 - No page context is returned: for the URL, console and network errors and DOM snapshot of a failure, use [`/failures`](#failures).
 - A run of another organization, a deleted run and an unknown `taskId` answer `404` (`NOT_FOUND`).
+
+### External investigations
+
+An investigation is what an agent, a CI job or a person found out about a failed run: the write-back half of the loop that starts with [`/failures`](#failures). The [MCP server](../developer-tools/mcp-server.md)'s `record_investigation` tool calls this endpoint, and the Dashboard shows the run's investigations, read-only, in the run drawer under **External Investigations**.
+
+```bash
+curl -X POST -H "x-api-key: $AGNOX_API_KEY" -H "content-type: application/json" \
+  https://api.agnox.dev/api/v1/executions/$TASK_ID/investigations \
+  -d '{"testKey":"4c1f…","source":"github-actions","status":"verified_product_bug","confidence":"high",
+       "rootCause":"Checkout total ignores the coupon since commit a1b2c3d",
+       "evidence":["POST /api/cart returned 500","Fails on every retry, passes on the previous commit"],
+       "ticketUrl":"https://acme.atlassian.net/browse/SHOP-142"}'
+```
+
+| Field | Description |
+|---|---|
+| `source` | **Required.** Who recorded it, e.g. `claude-code`, `github-actions`, `manual`: 1–64 characters of `a-z`, `0-9`, `.`, `_`, `-` |
+| `status` | **Required.** `investigating`, `verified_product_bug`, `verified_automation_issue`, `flaky` or `inconclusive` |
+| `rootCause` | **Required.** 1–4,000 characters |
+| `confidence` | **Required.** `low`, `medium` or `high` |
+| `evidence` | Up to 20 strings of at most 1,000 characters. Default `[]` |
+| `testKey` | The test it is about (a result's `testKey`), at most 512 characters. Absent: the whole run |
+| `prUrl`, `ticketUrl` | `https://` URLs only, at most 2,048 characters |
+
+- Unknown fields are a `400` (`INVALID_REQUEST`). A run of another organization, a deleted run and an unknown `taskId` answer `404`. A run already holding 100 investigations answers `409` (`CONFLICT`).
+- `rootCause` and `evidence` are redacted for secrets, and for [personal data](../getting-started/security-and-data-storage.md#personal-data) when the organization or the run turned it on. Credentials and secret parameters are removed from the links.
+- The answer, and each item of `GET …/investigations` (`{ taskId, items, total }`, newest first, at most 100, filter `testKey`), has `id`, `taskId`, `testKey`, `source`, `status`, `rootCause`, `confidence`, `evidence`, `prUrl`, `ticketUrl`, `createdAt` and `updatedAt`.
+- Recording needs a Developer or Admin key; any key can read. Investigations are stored in Agnox only: nothing is sent to the pull request or the ticket.
 
 ### Quarantine
 

@@ -18,7 +18,7 @@ sidebar_position: 1
 
 The package also ships the [Agnox Quality skill](#agnox-quality-skill): a ready-made workflow and set of guardrails for Claude Code, Cursor and Codex.
 
-The current version is **2.9.0**, with **16 tools**. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check), [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr), [`smart-pr`](./cli.md#agnox-smart-pr) and [`digest`](./cli.md#agnox-digest) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
+The current version is **2.10.0**, with **18 tools**. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check), [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr), [`smart-pr`](./cli.md#agnox-smart-pr) and [`digest`](./cli.md#agnox-digest) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
 
 ---
 
@@ -64,7 +64,7 @@ The dashboard's **Get started in 60 seconds** card shows the same command with `
 It finishes with a summary like this:
 
 ```text
-Agnox is connected — 16 MCP tools verified.
+Agnox is connected — 18 MCP tools verified.
   Files:     .mcp.json, CLAUDE.md (no API key inside; commit them)
   Try it:    ask your agent "Why did the latest Agnox run fail, and how do I fix it?"
   Teammates: after git pull, run  npx -y @agnox/mcp-server@latest login
@@ -89,7 +89,7 @@ npx -y @agnox/mcp-server@latest doctor
 It checks the API key, project access and the MCP config files, then starts the server and runs a live handshake: it negotiates `2025-11-25` with `initialize`, lists the tools, and probes `server/discover` for the stateless versions. A healthy result looks like this:
 
 ```text
-  PASS  MCP handshake: initialize + tools/list OK, 16 tools (protocol 2025-11-25; stateless 2026-07-28)
+  PASS  MCP handshake: initialize + tools/list OK, 18 tools (protocol 2025-11-25; stateless 2026-07-28)
 ```
 
 A server older than 2.6.0 does not answer `server/discover`; `doctor` treats the probe as optional and leaves out the `stateless` note.
@@ -153,7 +153,7 @@ Commit a `.mcp.json` at the repository root. Claude Code reads it, and so do VS 
 }
 ```
 
-Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 16 tools are listed.
+Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 18 tools are listed.
 
 To add the server only for yourself instead of the repository:
 
@@ -284,7 +284,7 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | Tool | Access | What it does | Arguments |
 |---|---|---|---|
 | `list_recent_executions` | Read | Recent runs, newest first, with status, source, passed/failed counts, `runName` (the CI job or shard, e.g. `e2e 2/3`) and `groupName` (the CI workflow run its jobs share). Use it to find the `taskId` of a failed run; for a sharded pipeline, filter by `groupName` and `status: FAILED` to see every failed job. Local runs (from a developer machine) are left out once the project has CI or hosted runs; a project with only local runs lists them, and the result says so. | `projectId?`, `status?` (comma-separated: `PENDING`, `RUNNING`, `PASSED`, `FAILED`, `ERROR`, `UNSTABLE`), `source?` (`agnox-hosted`, `external-ci`, `local`), `groupName?`, `limit?` (1–100, default 25) |
-| `get_execution_failures` | Read | The failed tests of one run: name, spec file, error, failure signature, test key, linked test case, and the page context at failure (URL, title, console and network errors, test ids, DOM snapshot). | `taskId` (required) |
+| `get_execution_failures` | Read | The failed tests of one run: name, spec file, error, failure signature, test key, linked test case, and the page context at failure (URL, title, console and network errors, test ids, DOM snapshot). Also the run's recorded `investigations` (see `record_investigation`), left out against an Agnox version without them. | `taskId` (required) |
 | `get_failing_test_context` | Read | One failing test without the whole run: error, a short stack snippet, the last `test.step()` reached, spec file, report URL, the run it came from (`taskId`, `runName`, `groupName`), and stability context (grade, main-branch vs current-branch pass rate, and whether it looks like a branch regression or a known flake). Without a run id, the project's last 30 failed runs that hold the test are searched (optionally one `groupName`), so a test that failed in an earlier shard of a sharded pipeline is found, not only in the newest failed run. | One of `testId?`, `testKey?`, `testTitle?` (alias `testName`) or `specFile?`; `executionId?` (alias `taskId`), `groupName?`, `projectId?` |
 | `list_failure_clusters` | Read | The most frequent failure signatures across recent runs: how many runs and tests each one hit, plus a sample error. Tells one systemic problem apart from many separate bugs. Needs the Root Cause Analysis feature. | `projectId?`, `days?` (1–30, default 14) |
 | `get_rca_analysis` | Write (AI) | Root cause analysis of one failed test: the diagnosis (`rootCause`, `suggestedFix`), a `classification` (`likely_product_regression`, `likely_broken_test`, `likely_flaky`, `likely_environment`, `likely_test_data` or `unknown`) with its `evidence`, and `contextUsed` (repository, file and commit SHAs; never code or secrets). Cached diagnoses cost no AI tokens (`cached: true`); otherwise, or with `forceRefresh`, it calls your organization's AI model and saves the result. Needs Root Cause Analysis and your organization's AI key. | `taskId` (required), `testId?` or `testTitle?`, `forceRefresh?` |
@@ -298,6 +298,8 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | `get_automation_brief` | Read | What is needed to automate the chosen test cases: steps, preconditions, history, repository and how to name the tests. Call it after `list_automation_candidates`. A case excluded from the planner is still returned when you ask for it by key or id. No AI tokens. | `caseKeys` or `testCaseIds` (at most 20), `projectId?` |
 | `trigger_smart_pr` | Write (AI) | [Smart PR](../ai-capabilities/pr-routing.md) from local changes, with the API key. Give it the changed files, for example from `git diff --name-only origin/main...HEAD`. The AI selects the tests that cover them, and the blast-radius safety net widens the selection when shared files change. Agnox then queues an Agnox Hosted run of only those tests. Returns `dispatched`, `executionId` (the run's `taskId`, for `get_execution_failures`), `selectedPaths` (`["all"]` is the whole suite), `blastRadius`, `reasoning`, `routingReason` and the run `url`. With `dryRun: true` nothing is queued and no run quota is used. With `branch`, the project's Smart PR branch filter applies (`reason: branch_filtered`). The AI selection may spend your organization's AI tokens, also on a dry run. Needs Smart PR Routing. | `changedFiles` (required), `projectId?`, `env?` (`prod`, `staging`, `dev`, `production`, `development`), `groupName?`, `branch?`, `repository?`, `commitSha?`, `dryRun?` (default `false`) |
 | `send_run_digest` | Write | The Slack [Pipeline Digest](../integrations/slack.md#pipeline-digest) of one CI pipeline run (found by its CI run id, else by its run group such as `Nightly #42`): the Release Gate verdict, the pass rate against the previous run of the same workflow, new failures, suspected product regressions, and the quarantined and flaky tests that do not block. With `dryRun: true` it only returns the digest. Otherwise it posts to your organization's Slack channel, so confirm before sending. Nothing is posted when the organization turned the digest off (`reason: digest_disabled`) or did not select the verdict (`verdict_filtered`). Deterministic: no AI tokens. | `runId?` or `groupName?` (one is required), `projectId?`, `env?`, `dryRun?` (default `false`) |
+| `record_investigation` | Write | Write back what an investigation found, so the team sees it in the run drawer under **External Investigations** and the next agent does not start over: `status` (`investigating`, `verified_product_bug`, `verified_automation_issue`, `flaky`, `inconclusive`), `rootCause`, `confidence`, `evidence`, and the fix's pull request or the bug ticket. Text is redacted for secrets (and personal data when enabled) before it is stored. Ask before calling it. See [External investigations](../api-reference/public-api-v1.md#external-investigations). | `taskId`, `status`, `rootCause`, `confidence` (required); `testKey?`, `source?` (default `claude-code`), `evidence?` (at most 20), `prUrl?`, `ticketUrl?` (`https://` only) |
+| `list_investigations` | Read | Investigations recorded for a run, newest first, optionally for one test. Check it before investigating a failure again. | `taskId` (required), `testKey?` |
 | `sync_test_cases` | Write | Register automated tests found in the code as Agnox test cases, so they can be tracked and quarantined before their first run. A title that starts with a manual test case key (`AG-TC-12: …`) turns that case into the automated one. Idempotent. | `tests` (required, at most 500): `[{ file, titlePath }]`, `projectId?` |
 
 Write tools need a Developer or Admin key. With a Viewer key they return a readable permission error. `get_rca_analysis` is marked as not read-only because it may spend your organization's AI tokens and saves the diagnosis on the run; it never deletes anything. `trigger_smart_pr` starts test runs, so ask for a `dryRun` first and confirm before a real run. `send_run_digest` posts to Slack, so preview it with `dryRun` and confirm before sending.
@@ -375,6 +377,28 @@ The assistant calls `audit_pr_tests`, fixes each finding (a fixed sleep becomes 
 > *"Which tests would Smart PR run for my changes? Run them if it looks right."*
 
 The assistant runs `git diff --name-only origin/main...HEAD`. It then calls `trigger_smart_pr` with those `changedFiles` and `dryRun: true`, and shows you `selectedPaths`, `blastRadius` and `reasoning`. Once you confirm, it calls the tool again without `dryRun` and follows the run with `executionId`. From a terminal or CI, [`agnox smart-pr --from-git`](./cli.md#agnox-smart-pr) does the same.
+
+### Record what you found
+
+> *"Investigate the failure in run run-k3j2, fix it, and record the result in Agnox."*
+
+1. `list_investigations` shows whether someone already investigated the run.
+2. `get_execution_failures`, `get_failing_test_context` and `get_rca_analysis` find the cause; the fix is made and its pull request opened.
+3. `record_investigation`, after you confirm:
+
+```json
+{
+  "taskId": "run-k3j2",
+  "testKey": "4c1f…",
+  "status": "verified_automation_issue",
+  "confidence": "high",
+  "rootCause": "The pay button moved into a dialog; the locator still targeted the old form.",
+  "evidence": ["TimeoutError on getByTestId('pay-button')", "DOM snapshot shows the button inside role=dialog"],
+  "prUrl": "https://github.com/acme/shop/pull/412"
+}
+```
+
+The team sees it in the run drawer under **External Investigations**. Record a likely product bug as `verified_product_bug` with its evidence, and never quarantine or skip it instead.
 
 ### Quarantine a flaky test
 

@@ -85,6 +85,8 @@ export default defineConfig({
 | `source` | `'external-ci' \| 'local'` | No | detected | Overrides the detected source. `'external_ci'` is accepted too. |
 | `redactSecrets` | boolean | No | `true` | Remove secrets (tokens, JWTs, auth headers, cookies, secret URL parameters) from everything sent. See [Privacy & Redaction](#privacy--redaction). |
 | `redactPatterns` | `RegExp[]` | No | — | Extra patterns to replace with `[REDACTED]`. |
+| `redactPii` | boolean | No | `AGNOX_REDACT_PII`, else `false` | Also remove personal data (emails, phone numbers, card numbers, national IDs) from everything sent. 2.10.0+. See [Personal data redaction](#personal-data-redaction-opt-in). |
+| `metadata` | object | No | `AGNOX_METADATA_JSON` | Run context stored with the run: deployment manifest, feature flags, service versions. 2.10.0+. See [Run and test metadata](#run-and-test-metadata). |
 | `enabled` | boolean | No | `true` | `false` turns the reporter off: no request is made. |
 | `skipLocalRuns` | boolean | No | `false` | Don't report runs outside CI. Same as `ciOnly`. |
 | `artifacts` | `boolean \| { traces?, screenshots?, videos? }` | No | `true` | Which kinds of attachment are uploaded. `{ traces: false }` keeps traces local. |
@@ -189,6 +191,28 @@ From 2.9.0 the reporter also records the CI pipeline run on every job, next to t
 | CircleCI | `CIRCLE_WORKFLOW_ID` | — | — |
 
 > **Server compatibility:** reporter 2.7.0 sends `groupName` and accepts `environment: 'qa'`. An Agnox server that does not know `groupName` still records the run, ungrouped (the reporter retries without it). Self-hosted servers must be upgraded before a run can use `qa`.
+
+### Run and test metadata
+
+From **2.10.0** the reporter can attach free-form context to a run, for example the build or deployment it tested:
+
+```typescript
+['@agnox/playwright-reporter', {
+  metadata: {
+    deployment: { service: 'checkout', version: process.env.APP_VERSION, region: 'eu-west-1' },
+    featureFlags: { newCheckout: true },
+  },
+}],
+```
+
+or, without touching the config, `AGNOX_METADATA_JSON='{"deployment":{"version":"1.42.0"}}'`. The two are merged key by key and the option wins. An `AGNOX_METADATA_JSON` that is not a JSON object prints one warning and is ignored; it never fails the run.
+
+- **`runtimeVersions`** (`node`, `playwright`) is added to every run automatically. Keys you set in your own `runtimeVersions` win.
+- **Limits:** 3 levels of nesting (the top-level object is level 1) and 16 KB of JSON. Deeper values are dropped; past 16 KB the largest top-level keys are dropped, with a warning naming them. Agnox applies the same limits on receipt and never rejects a run because of its metadata.
+- **Redaction:** every string value goes through [secret redaction](#secret-redaction-on-by-default), and through [personal data redaction](#personal-data-redaction-opt-in) when it is on.
+- **Per test:** each test's Playwright `tags` and `annotations` (`type` and `description`) are sent with its result as `metadata.tags` and `metadata.annotations`, at most 2 KB per test (annotations are trimmed first). Annotations starting with `agnox:` are left out. Test case keys (`AG-TC-12`) are still read from tags and annotations as before.
+
+The run's metadata is stored as `ingestMeta.metadata`, and each test's as its result's `metadata`.
 
 ### Test Cycles are opt-in
 
@@ -300,6 +324,24 @@ Redaction covers log output (stdout/stderr), test errors, step titles, the failu
 Agnox applies the same rules again when it receives the data, so runs from older reporter versions are redacted too before they are stored.
 
 > **Traces, videos and screenshots cannot be redacted.** They are binary files. A Playwright trace records every request with its headers, cookies and bodies. If your tests use real credentials, keep traces on the machine with `artifacts: { traces: false }`.
+
+### Personal data redaction (opt-in)
+
+From **2.10.0**, `redactPii: true` (or `AGNOX_REDACT_PII=true`) also replaces personal data, everywhere secret redaction applies and in run and test metadata:
+
+| Kind | Replaced with | Matched |
+|---|---|---|
+| Email address | `[REDACTED:email]` | `name@domain.tld` |
+| Payment card number | `[REDACTED:card]` | 13–19 digits starting 2–6, optionally grouped by spaces or dashes, that pass the Luhn check |
+| National ID | `[REDACTED:national-id]` | US SSN in dashed form (`123-45-6789`), UK National Insurance number (`AB 12 34 56 C`) |
+| Phone number | `[REDACTED:phone]` | International form (`+44 20 7946 0958`, `+1 (555) 123-4567`) and North American form with separators (`555-123-4567`, `(555) 123-4567`, `555.123.4567`) |
+
+It is off by default, so existing runs keep their text. It works with `redactSecrets: false` too.
+
+- **Pattern-based:** it finds data written in these forms only. A national ID of another country, or a phone number without separators or country code, is not found; add a `redactPatterns` entry for it. It can also replace text that only looks like personal data, such as a version number written `123.456.7890`.
+- **Not changed:** test titles and spec file names, as with secrets, because run history depends on them. Keep personal data out of test titles.
+- **Agnox applies it again on receipt:** the reporter tells Agnox the run asked for it, so the CI details (branch, repository, run URL) and everything else Agnox stores for the run are redacted too, and so are AI prompts about the run. An organization can turn it on for every External CI and uploaded run; see [Security & Data Storage](../getting-started/security-and-data-storage.md#personal-data).
+- **Binary artifacts** (traces, videos, screenshots) cannot be redacted, as above.
 
 ### Choosing what is sent
 

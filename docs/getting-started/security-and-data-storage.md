@@ -44,6 +44,17 @@ Every run is stored as an **execution record** in Agnox's MongoDB database. The 
 - **External CI:** the reporter redacts before sending, and the Ingest API applies the same rules again on the server.
 - **Agnox Hosted:** the worker removes your project's secret values and applies the same pattern rules (Bearer tokens, JWTs, auth headers, cookies, secret URL parameters).
 
+### Personal data
+
+Personal data redaction is **opt-in** (2.10.0+). When it is on, email addresses, phone numbers, payment card numbers (Luhn-checked) and national IDs (US SSN, UK National Insurance number) are replaced with `[REDACTED:email]`, `[REDACTED:phone]`, `[REDACTED:card]` and `[REDACTED:national-id]`, on top of secret redaction:
+
+- **For every run of the organization:** an admin sets `redactPii: true` with [`PATCH /api/organization`](../api-reference/organizations.md#patch-apiorganization). It then applies to every External CI and uploaded run received from then on (reporter and `agnox report upload`) and to every AI prompt. The output of Agnox Hosted runs is redacted for secrets only.
+- **For one run:** the reporter's `redactPii` option or `AGNOX_REDACT_PII=true` ([Playwright reporter](../integrations/playwright-reporter.md#personal-data-redaction-opt-in)), or `agnox report upload --redact-pii`. A run can turn it on; it can never turn the organization setting off.
+
+The Ingest API and report upload redact errors, logs, steps, failure context, text artifacts, run and test metadata, the run and group names and the CI details. The run keeps the setting (`ingestMeta.redactPii`), so AI prompts about it later are redacted too. Investigations recorded through the [Public API](../api-reference/public-api-v1.md#external-investigations) are redacted with the same setting.
+
+**Limits:** the rules match these formats only, so other national IDs or phone numbers without separators or country code are not found (add reporter `redactPatterns` for them), and text that only looks like a phone number, such as `123.456.7890`, can be replaced too. Test titles and spec file names are never changed, because run history and the test identity depend on them: keep personal data out of test titles. Allure adds parameter values to the test name, so personal data in an Allure parameter stays in the name. Runs stored before the setting was turned on are not changed. Binary artifacts (traces, videos, screenshots) cannot be redacted.
+
 ---
 
 ## Reports and Artifacts
@@ -119,7 +130,7 @@ Hosted test containers run with all Linux capabilities dropped, `no-new-privileg
 
 - **Your key only (BYOK).** Every AI request runs on your organization's own Gemini, OpenAI or Anthropic key. There is no platform-provided fallback key: until an admin saves a key, AI features are off. See [AI Configuration & BYOK](../ai-capabilities/configuration).
 - **Encrypted at rest.** Provider keys are encrypted with **AES-256-GCM**. They are never shown again, logged or returned by the API, and are decrypted only for the AI call made on your behalf.
-- **Redaction.** Before any prompt is sent, Agnox removes recognizable secrets (private keys, tokens, passwords) and the exact values of your project's secret environment variables. If the secret lookup fails, the AI call is refused rather than sent unredacted.
+- **Redaction.** Before any prompt is sent, Agnox removes recognizable secrets (private keys, tokens, passwords) and the exact values of your project's secret environment variables. When [personal data redaction](#personal-data) is on for the organization, or for the run a Root Cause Analysis or bug report is about, personal data is removed from every prompt too. If the secret or setting lookup fails, the AI call is refused rather than sent unredacted.
 - **GitHub code context.** When a GitHub token is connected, Root Cause Analysis and flaky test analysis read a capped snippet of the test file and recent diffs at analysis time. GitHub responses are cached in Redis for at most 24 hours, under keys scoped to your organization. The token is never logged, cached or sent to the model. See [Root Cause Analysis](../ai-capabilities/root-cause-analysis#github-code-context).
 - **No training by Agnox.** Agnox doesn't train models on your data. AI requests go to your provider under your own account, so your provider's data-use terms for that account apply.
 
