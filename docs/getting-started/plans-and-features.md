@@ -75,7 +75,7 @@ The first **50 new organizations** automatically receive the **Starter** plan in
 | Issue trackers | Starter | **Settings → Connectors**; [Integrations](../integrations/overview) |
 | Smart PR Routing | Starter | **Settings → Features** |
 | Automation Planner | Team | **Settings → Features → AI Features**, then the **Automation Planner** page |
-| Audit logs | Business | **Settings → Organization → Security & compliance** (admins) |
+| Audit logs | Business | **Settings → Organization → Audit Log** (admins) |
 | SSO | Enterprise | Set up with the Agnox team |
 
 ---
