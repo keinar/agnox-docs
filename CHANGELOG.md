@@ -5,6 +5,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Security
+- **SSO email domains must be verified.** A domain in the SSO configuration is used for sign-in only once the organization proves it owns it: discovery, starting a sign-in and accepting an ID token all ignore a pending domain. Publish the TXT record `_agnox-sso.<domain>` with the value `agnox-sso-verify=<token>` shown in **Settings → Organization → Security & compliance** and press **Verify** (`POST /api/organizations/{orgId}/sso/verify-domain`, admin). A platform operator can verify a domain manually for setups that cannot change DNS quickly (`POST /api/super-admin/orgs/{orgId}/sso/verify-domain`, with a reason, audited). A verified domain belongs to one organization; an unverified claim never blocks its real owner. **Enforce SSO** needs at least one verified domain. Domains configured before this release are marked verified, so existing setups keep working.
+- **SSO identities are linked per organization.** The identity provider subject is stored on the membership of the organization whose SSO linked it, not on the user. An identity provider of one organization can no longer resolve or link an account through another organization, and an SSO session cannot switch to another organization (`403 SSO_SESSION_ORG_LOCKED`; sign in to that organization instead).
+- **Enforce SSO covers invitations and existing sessions.** When an organization enforces SSO, signing up with its invitation, `POST /api/invitations/accept` and `POST /api/invitations/accept-existing` answer `403 SSO_REQUIRED` with `ssoStartPath` unless the caller is signed in through that organization's SSO; the invitation stays pending and the invite page sends the person to the identity provider, where the pending invitation is used. Password sessions issued earlier stop working in the organization (`401 SSO_REQUIRED`); API keys and platform operators are unaffected.
+- **Self-hosted:** run `migrations/051-sso-domain-verification.ts` (`--dry-run` first). It marks existing SSO domains verified, moves `users.ssoIdentities` onto the memberships and updates the indexes. The producer applies the data part at startup too.
+
 ## [3.31.0] — 2026-12-10
 
 ### Added
