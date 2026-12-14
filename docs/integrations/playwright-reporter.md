@@ -87,6 +87,7 @@ export default defineConfig({
 | `redactPatterns` | `RegExp[]` | No | — | Extra patterns to replace with `[REDACTED]`. |
 | `redactPii` | boolean | No | `AGNOX_REDACT_PII`, else `false` | Also remove personal data (emails, phone numbers, card numbers, national IDs) from everything sent. 2.10.0+. See [Personal data redaction](#personal-data-redaction-opt-in). |
 | `metadata` | object | No | `AGNOX_METADATA_JSON` | Run context stored with the run: deployment manifest, feature flags, service versions. 2.10.0+. See [Run and test metadata](#run-and-test-metadata). |
+| `externalLinks` | `{ url, label, provider? }[]` | No | `AGNOX_EXTERNAL_LINKS` (JSON array), plus `AGNOX_EXTERNAL_RUN_URL` / `AGNOX_EXTERNAL_RUN_LABEL` | Links to this run on other platforms (e.g. its Maestro Cloud run or CI job), shown as buttons on the run. https only, a non-empty label, at most 10, one per URL; an invalid link is dropped with a warning, never fails the run. |
 | `enabled` | boolean | No | `true` | `false` turns the reporter off: no request is made. |
 | `skipLocalRuns` | boolean | No | `false` | Don't report runs outside CI. Same as `ciOnly`. |
 | `artifacts` | `boolean \| { traces?, screenshots?, videos? }` | No | `true` | Which kinds of attachment are uploaded. `{ traces: false }` keeps traces local. |
