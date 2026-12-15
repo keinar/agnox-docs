@@ -92,14 +92,15 @@ Skip the manual authoring step — describe your intent and let AI generate stru
 
 ## Managing Test Cases
 
-Click any test case row to open its **full-page detail view**. Tabs:
+Click any test case row to open its **full-page detail view**. It opens on **Steps**. Tabs, in order:
 
 | Tab | Contents |
 |-----|----------|
 | **Steps** | Editable action/expected-result step list; Generate with AI button |
-| **Comments** | Threaded per-test discussion for QA notes and sign-off |
-| **History** | Audit trail of every field change with timestamp and author |
 | **Details** | Metadata: ID, severity, case type, tags, folder path, creation info |
+| **Comments** | Threaded per-test discussion for QA notes and sign-off |
+| **Bugs** | Bugs linked to the case, open and resolved |
+| **History** | Audit trail of every field change with timestamp and author |
 
 - **Viewer** role: all create, edit, and delete actions are hidden — read-only access.
 
@@ -110,6 +111,23 @@ Open the detail view and click **Delete** in the header actions, or click the tr
 ### Folder Deletion
 
 Right-click a folder → **Delete**. An amber confirmation modal appears; cases inside are moved to root rather than deleted.
+
+---
+
+## Duplicates of Automated Tests
+
+When a manual test case is automated, the first run of the automated test can create a second test case for it under **Automated /**, next to the manual one. The Test Cases page finds these pairs and shows a banner with their number. **Review duplicates** lists each pair and why it was found:
+
+| Found by | Confidence |
+|---|---|
+| The automated test's title or tags name the manual case's ID: its key (`AG-TC-12`), or its ID in the tool it was imported from (`T-000736` matches `T-736`) | Likely |
+| The same title, ignoring tags, IDs, punctuation and case | Likely |
+| Nearly the same words in the title | Possible |
+
+- **Link & Merge** (after a confirmation) keeps the manual case, with its ID, folder, cycle history, comments and bugs, marks it **Automated**, and gives it the automated test's link, steps and stability. The synced case is deleted; its bug links, comments and cycle items move to the manual case, and the old manual steps are kept in **History**. Later runs of the test update the manual case.
+- **Not a duplicate** stops offering the pair.
+
+Both actions need a role that can edit test cases; everyone else sees the pairs only. To avoid duplicates in the first place, start the automated test's title with the case key (`AG-TC-12: …`): Agnox then links the run to the manual case on its own.
 
 ---
 
@@ -133,7 +151,7 @@ The Test Cases page URL is fully stateful — every view is shareable:
 |-----------|-----------------|
 | `?folder=<id>` | Opens the specified folder in the sidebar |
 | `&testcase=<id>` | Opens the specified test case detail view |
-| `&tab=steps\|comments\|history\|details` | Activates the specified tab |
+| `&tab=details\|comments\|bugs\|history` | Activates the specified tab (Steps, the default, is not written) |
 | `&fullscreen=true` | Opens the detail view in fullscreen mode |
 
 **Example:** `https://app.agnox.dev/test-cases?folder=abc123&testcase=AG-TC-042&tab=history`

@@ -56,6 +56,7 @@ The format is detected from the files. Pass `--format junit` or `--format allure
 | `--metadata-file <path>` | JSON object of run context stored with the run, e.g. a deployment manifest. Default `AGNOX_METADATA_JSON`. At most 3 levels of nesting and 16 KB: deeper values and the largest top-level keys are dropped, never refused. A file that cannot be read or is not a JSON object stops the command before the upload. |
 | `--redact-pii` | Also redact personal data (emails, phone numbers, card numbers, national IDs) from the run. Default `AGNOX_REDACT_PII`. Test names are not changed, including the Allure parameter values Allure adds to them. See [Security & Data Storage](../getting-started/security-and-data-storage.md#personal-data). |
 | `--external-run-url <url>` / `--external-run-label <label>` | Link to this run on another platform, shown as a button on the run, e.g. its Maestro Cloud run. https only. Default `AGNOX_EXTERNAL_RUN_URL` / `AGNOX_EXTERNAL_RUN_LABEL`; without a label, Agnox uses the platform name ("Maestro Cloud") or the host. More links: `AGNOX_EXTERNAL_LINKS`, a JSON array of `{ "url", "label", "provider"? }` (at most 10, one per URL; invalid ones are dropped, never refused). The same fields (`externalLinks`, `externalRunUrl`, `externalRunLabel`) are accepted by `POST /api/v1/reports` and `POST /api/ingest/setup`. A hosted run's Maestro Cloud console link is picked out of its output automatically. See [External Run Links](./external-run-links.md) for a GitHub Actions + Maestro Cloud example. |
+| `--flows-dir <path>` | Directory of Maestro flows (`*.yaml`, searched recursively). The steps of each flow are sent with the run and become the steps of its automated test case. Default `AGNOX_MAESTRO_FLOWS_DIR`. See [Maestro flow steps](#maestro-flow-steps). |
 | `--local` | Record a Local run: kept out of pass rate, stability and flaky detection, and sent without CI details |
 | `--run-name <name>` | Name of the run, for example `Android` or `iOS` (default in GitHub Actions: the job id, `GITHUB_JOB`; `--run-name ""` turns it off); the [Release Readiness Gate](../guides/release-readiness-gate.md)'s required run names match it. Also names the Test Cycle created with `--create-cycle` |
 | `--create-cycle` / `--cycle <id>` | Create a Test Cycle for the run, or add the run to an existing one |
@@ -183,6 +184,26 @@ A missing or malformed `time` counts as 0. Documents with a `DOCTYPE` or `ENTITY
 | `historyId` | Results with the same `historyId` are retries of one test, in start order |
 | `*-container.json` | A failed or broken fixture (`befores` / `afters`) explains the tests it covers that have no error of their own |
 
+### Maestro flow steps
+
+A Maestro JUnit report names each test after its flow and has no steps. Pass the flows directory with `--flows-dir` (or `AGNOX_MAESTRO_FLOWS_DIR`) and the CLI reads the steps from the flow files, so each automated test case lists its steps like a Playwright test's `test.step()` titles:
+
+```bash
+agnox report upload build/report.xml --tool maestro --flows-dir .maestro
+```
+
+| Flow command | Step |
+|---|---|
+| Any command with `label:` | The label, e.g. `Submit the login form` |
+| `runFlow: subflows/login.yaml` | `Run flow: login` |
+| `tapOn: "Save"`, `tapOn: { id: "save_btn" }` | `Tap on: "Save"`, `Tap on: id "save_btn"` (also `doubleTapOn`, `longPressOn`) |
+| `assertVisible: "Dashboard"` / `assertNotVisible` | `Assert visible: "Dashboard"` / `Assert not visible: …` |
+| `inputText: ${PASSWORD}` / `inputText: "hunter2"` | `Input text: ${PASSWORD}` / `Input text` (typed text is never sent) |
+| `launchApp`, `stopApp`, `clearState`, `back`, `pressKey`, `openLink` | `Launch app`, `Stop app`, `Clear app state`, `Press back`, `Press key: Enter`, `Open link` |
+| Waits, scrolls, swipes, scripts and other commands | Left out, unless they have a `label:` |
+
+Only a flow's top-level commands become steps. A flow is matched to its test by its `name:` or its file name, ignoring case; when two flows share a name with different steps, neither is used. The workspace `config.yaml` is ignored and a flow the CLI cannot read is skipped with a warning; the upload goes ahead either way. If no flow matches a test, the upload returns a warning. As with `test.step()` titles, the steps of a test case created from a run are updated when its flow changes, so edit the flow rather than the test case.
+
 ### Retries and run status
 
 Every attempt is stored, so the run drawer shows each retry. Attempts are matched by spec file (or class name) and title, so the same test appearing in several files of one upload, for example a Maestro flow run on Android and on iOS, is treated as retries of one test. **Upload each device, browser or platform as its own run** when they should be counted separately. A test counts once in the totals, with the result of its **last** attempt: a test that failed and then passed is **flaky** and does not fail the run. The run is `FAILED` when the last attempt of any test failed. As with the Playwright reporter, a run that failed only on [quarantined](../core-features/stability-and-quarantine.md) tests is recorded as `PASSED`.
@@ -235,6 +256,8 @@ EOF
   }
 }
 ```
+
+To send Maestro flow steps with the API, add `"flowSteps": [{ "name": "Login", "file": "flows/login.yaml", "steps": ["Launch app", "Tap on: \"Sign in\""] }]` (at most 2,000 flows and 200 steps each).
 
 The run is recorded at upload time: it ends when the upload arrives and starts as long before as the report's tests took (at most 24 hours). Uploading an old report does not back-date the run to the day it originally ran.
 

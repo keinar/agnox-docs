@@ -6,6 +6,11 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- **Maestro steps on test cases (`@agnox/mcp-server` v2.13.0).** `agnox report upload --flows-dir <dir>` (or `AGNOX_MAESTRO_FLOWS_DIR`) reads the Maestro flow files in that directory and sends their steps with the run (`flowSteps` on `POST /api/v1/reports`). Each flow is matched to its test by its `name:` or file name, and its steps become the steps of the synced test case, as `test.step()` titles do for Playwright.
+  - **Step titles:** a command's `label:` first; key commands without one get a short title (`Launch app`, `Run flow: login`, `Tap on: "Save"`, `Assert visible: "Dashboard"`); waits, scrolls and scripts are left out unless labelled.
+  - **Privacy:** `inputText` never sends the text typed, only a `${VARIABLE}` it uses. Step titles are redacted like the rest of the report.
+  - **Robust:** the workspace `config.yaml` is ignored, symbolic links are not followed, and a flow that cannot be read is skipped with a warning; the upload goes ahead.
+- **Possible duplicates between manual and automated test cases.** The Test Cases page shows a banner when a manual case looks like a case synced from an automated run (the automated test names its ID, has the same title, or a very similar one). **Review duplicates** lists the pairs: **Link & Merge** keeps the manual case (ID, folder, cycle history, comments and bugs), makes it Automated with the test's link, steps and stability, and removes the synced case; **Not a duplicate** stops offering the pair. API: `GET /api/test-cases/duplicates`, `POST /api/test-cases/duplicates/merge` and `POST /api/test-cases/duplicates/dismiss`. **Self-hosted:** run `migrations/056-test-case-duplicate-dismissals.ts` (the producer creates the same indexes at startup).
 - **External run links (`@agnox/playwright-reporter` v2.11.0, `@agnox/mcp-server` v2.12.0).** A run can link to the same run on other platforms, such as its Maestro Cloud run or CI job; the links show as buttons on the run.
   - **Reporter:** the new `externalLinks` option (`{ url, label, provider? }[]`), or `AGNOX_EXTERNAL_LINKS` (JSON array) plus `AGNOX_EXTERNAL_RUN_URL` / `AGNOX_EXTERNAL_RUN_LABEL` for a single link.
   - **CLI:** `agnox report upload --external-run-url <url> --external-run-label <label>` (defaults `AGNOX_EXTERNAL_RUN_URL` / `AGNOX_EXTERNAL_RUN_LABEL`; the label defaults to the platform name or host); more links with `AGNOX_EXTERNAL_LINKS`.
@@ -14,9 +19,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 - **Open bugs in MCP failure tools (`@agnox/mcp-server` v2.12.0).** `get_execution_failures`, `get_flaky_and_quarantined_tests` and `get_area_quality_history` include `openBugLinks` (bugs still open on the test case), and `get_failing_test_context` includes `bugLinks` and `hasOpenBug`, so an agent can tell a failure is already a tracked bug.
 
 ### Changed
+- **Test case drawer opens on Steps.** **Steps** is now the first tab and the default, with **Details** second.
+- **Automation Planner leaves automated folders out.** The **Folder**, **Suite** and **Tag** filters list only values of manual test cases the Planner can rank, so folders that hold only synced automated cases (such as `Automated / Maestro Android`) are no longer offered. A case synced from a run stays out of the ranking even if its type was changed to Manual.
 - **One report action for Agnox Hosted and External CI runs.** A run's external links (an Allure server, its Maestro Cloud run…) now show as report buttons beside the hosted report button, in the runs table's **Actions** column and in the run drawer's actions. The table shows the first link (with a `+N` badge when there are more); the drawer shows all of them. External links open in a new tab as is, never with an Agnox report token; the hosted report keeps its signed-token flow and stays first.
 
 ### Fixed
+- **Maestro results link to test cases.** A Maestro JUnit report names a flow's test, class and file the same, which left those results without a test key, so they never created or updated test cases. They now do; keys of other tests are unchanged.
 - **No empty runs from shards that matched no tests (`@agnox/playwright-reporter` v2.11.1).** With sharding and `--grep` plus `--pass-with-no-tests`, a shard with 0 matching tests no longer creates a `0s` Passed run in Agnox: the reporter prints `[agnox] 0 tests matched — skipping Agnox run` and sends nothing for that shard.
 
 ### Security

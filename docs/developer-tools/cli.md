@@ -317,7 +317,7 @@ agnox report upload <file|dir|archive.zip>... [--format junit|allure|auto] [--pr
                     [--run-url <url>] [--ci github|gitlab|azure|bitbucket|jenkins] [--no-ci-detect]
                     [--tool <name>] [--env <environment>] [--group <name>] [--local] [--run-name <name>]
                     [--create-cycle | --cycle <id>] [--metadata-file <path>] [--redact-pii]
-                    [--fail-on-failure] [--json]
+                    [--flows-dir <path>] [--fail-on-failure] [--json]
 ```
 
 Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them. In GitHub Actions the run is grouped with the other jobs of the same workflow run (`--group`, else `AGNOX_GROUP_NAME`, overrides it), and `--env` (default `AGNOX_ENVIRONMENT`, else `production`) accepts `development`, `qa`, `staging` and `production`.
@@ -336,6 +336,13 @@ agnox report upload target/surefire-reports --tool junit5 --branch main --commit
 ```
 
 `--metadata-file deploy-manifest.json` (default `AGNOX_METADATA_JSON`) stores a JSON object of run context with the run, such as the deployment or service versions tested: at most 3 levels of nesting and 16 KB, larger metadata is cut, never refused. A file that cannot be read or is not a JSON object stops the command before anything is uploaded. `--redact-pii` (or `AGNOX_REDACT_PII=true`) also redacts personal data from the run; see [Security & Data Storage](../getting-started/security-and-data-storage.md#personal-data).
+
+`--flows-dir .maestro` (default `AGNOX_MAESTRO_FLOWS_DIR`) reads the Maestro flows in that directory and sends their steps with the run, so the automated test case of each flow lists its steps, as `test.step()` titles do for Playwright tests. Each flow is matched to its test by its `name:` or its file name. A command's `label:` is its step; key commands without one get a short title (`Run flow: login`, `Tap on: "Save"`, `Assert visible: "Dashboard"`), and waits, scrolls and scripts are left out unless labelled. `inputText` never shows the text typed, only a `${VARIABLE}` it uses. A flow that cannot be read is skipped with a warning.
+
+```bash
+agnox report upload build/report.xml --tool maestro --run-name Android --flows-dir .maestro
+# Uploading 1 report file (6 KB) with the steps of 14 Maestro flows…
+```
 
 From an `allure-results` directory only `*-result.json` and `*-container.json` are sent, never attachments. Every option, the supported report fields and CI examples are on [JUnit XML & Allure Report Ingestion](../integrations/report-ingestion.md).
 
