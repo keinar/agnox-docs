@@ -5,6 +5,14 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- **External run links (`@agnox/playwright-reporter` v2.11.0, `@agnox/mcp-server` v2.12.0).** A run can link to the same run on other platforms, such as its Maestro Cloud run or CI job; the links show as buttons on the run.
+  - **Reporter:** the new `externalLinks` option (`{ url, label, provider? }[]`), or `AGNOX_EXTERNAL_LINKS` (JSON array) plus `AGNOX_EXTERNAL_RUN_URL` / `AGNOX_EXTERNAL_RUN_LABEL` for a single link.
+  - **CLI:** `agnox report upload --external-run-url <url> --external-run-label <label>` (defaults `AGNOX_EXTERNAL_RUN_URL` / `AGNOX_EXTERNAL_RUN_LABEL`; the label defaults to the platform name or host); more links with `AGNOX_EXTERNAL_LINKS`.
+  - **Rules:** `https://` only, a non-empty label, at most 10 links, one per URL. An invalid link is dropped with a warning and never fails the run.
+  - **MCP:** `list_recent_executions` returns each run's `externalLinks`.
+- **Open bugs in MCP failure tools (`@agnox/mcp-server` v2.12.0).** `get_execution_failures`, `get_flaky_and_quarantined_tests` and `get_area_quality_history` include `openBugLinks` (bugs still open on the test case), and `get_failing_test_context` includes `bugLinks` and `hasOpenBug`, so an agent can tell a failure is already a tracked bug.
+
 ### Security
 - **SSO email domains must be verified.** A domain in the SSO configuration is used for sign-in only once the organization proves it owns it: discovery, starting a sign-in and accepting an ID token all ignore a pending domain. Publish the TXT record `_agnox-sso.<domain>` with the value `agnox-sso-verify=<token>` shown in **Settings → Organization → Security & compliance** and press **Verify** (`POST /api/organizations/{orgId}/sso/verify-domain`, admin). A platform operator can verify a domain manually for setups that cannot change DNS quickly (`POST /api/super-admin/orgs/{orgId}/sso/verify-domain`, with a reason, audited). A verified domain belongs to one organization; an unverified claim never blocks its real owner. **Enforce SSO** needs at least one verified domain. Domains configured before this release are marked verified, so existing setups keep working.
 - **SSO identities are linked per organization.** The identity provider subject is stored on the membership of the organization whose SSO linked it, not on the user. An identity provider of one organization can no longer resolve or link an account through another organization, and an SSO session cannot switch to another organization (`403 SSO_SESSION_ORG_LOCKED`; sign in to that organization instead).
