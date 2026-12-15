@@ -148,6 +148,7 @@ These ship in the [`@agnox/mcp-server`](../developer-tools/cli.md) npm package a
 - **[Release Readiness Gate →](../guides/release-readiness-gate)** — `agnox gate check` fails a pipeline when the release is `BLOCKED`.
 - **[PR Test Auditor →](../guides/pr-test-auditor)** — `agnox audit pr` annotates `.only`, new skips, hard waits and weakened assertions in a pull request.
 - **[JUnit XML & Allure Report Ingestion →](./report-ingestion)** — `agnox report upload` records results from any framework.
+- **[External Run Links →](./external-run-links)** — link a run to its Maestro Cloud upload, BrowserStack or Sauce Labs session, CI job or any HTTPS page.
 - **[MCP Server →](../developer-tools/mcp-server)** — 16 tools for Claude Code, GitHub Copilot, Cursor and Windsurf.
 
 ---
