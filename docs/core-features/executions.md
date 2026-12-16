@@ -89,7 +89,7 @@ Runs reported by `@agnox/playwright-reporter` (2.3.0 or later) have the same **A
 | Rule | Value |
 |------|-------|
 | Which tests | Failed and timed-out tests by default (`uploadArtifacts: 'failed-only'`); `'all'` or `'none'` in the reporter options |
-| File types | `.png`, `.jpg`, `.jpeg`, `.webp`, `.webm`, `.mp4`, `.zip` (traces), `.md`, `.txt`, `.json` — the content must match the extension |
+| File types | `.png`, `.jpg`, `.jpeg`, `.webp`, `.webm`, `.mp4`, `.zip` (traces), `.md`, `.txt`, `.json` — the content must match the extension. Screenshots are the exception: a `.png`, `.jpg`, `.jpeg` or `.webp` file may hold any of PNG, JPEG, WebP or GIF (a converted or compressed screenshot keeps its name and is served as what it holds); SVG, HTML and other content under an image name are refused with `415` |
 | Per file | 25 MB |
 | Per run | 150 MB |
 | Storage | Every upload counts toward the organization's storage at once; when the quota is used up the API answers `429` and the reporter stops uploading for that run |
