@@ -103,6 +103,34 @@ The cycle is deleted first and its runs are handled after, so no new run can joi
 
 ---
 
+## Importing Test Runs from Qase
+
+Bring your Qase run history into Agnox so reports and the [Automation Planner](../ai-capabilities/automation-planner.md) can use it. Import the Qase **test cases** first ([Migrate & Export Test Cases →](./migrate-test-cases.md)): results are matched to them by their original Qase ID.
+
+1. On the **Manual Cycles** tab, click **Import from Qase** (Admin, Developer and Manual Tester roles).
+2. Enter the Qase **project code** (e.g. `SHOP`) and a Qase **API token**, then click **Fetch runs**. The token is used for this import only and is never saved or logged.
+3. Select the runs to import (at most 50 per import). Each run shows its dates, environment and result counts. Runs imported before are marked **Already imported** and cannot be selected.
+4. Click **Import selected**. The summary lists the imported runs, matched results, skipped duplicates and the Qase case IDs that had no matching test case.
+
+Each run becomes one **completed** (frozen) cycle with the run's title, start and end times, environment and summary, marked with a **Qase #id** badge:
+
+| Qase result | Cycle item |
+|---|---|
+| `passed` | `PASSED` |
+| `failed` | `FAILED` |
+| `blocked` | `BLOCKED` |
+| `skipped`, `invalid` | `SKIPPED` |
+| `untested` (or any other) | `PENDING` |
+
+- A failed or blocked result's comment becomes the item's **actual result**; defect links on the result become its bug links.
+- A case run several times in one Qase run keeps its latest result.
+- Results whose Qase case was not imported are counted, not imported. To add them later, import those test cases, delete the run's cycle and import the run again.
+- A run is imported once per project: importing it again is skipped and never creates a duplicate cycle.
+
+API: `POST /api/test-cycles/import/qase/preview` and `POST /api/test-cycles/import/qase` with `{ projectId, projectCode, apiToken }` (and `runIds` for the import).
+
+---
+
 ## CI/CD Trigger Integration
 
 CI runs create Test Cycles only when you opt in, so automated pipelines don't flood this page:

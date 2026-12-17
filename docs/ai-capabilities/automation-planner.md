@@ -45,7 +45,7 @@ Each candidate gets a score from 0 to 100. The same data always gives the same s
 | Signal | Points |
 |---|---|
 | Severity (Critical 30, High 22, Medium 12, Low 4) | up to 30 |
-| Manual runs in test cycles (2.5 each) | up to 25 |
+| Manual runs in test cycles (2.5 each; runs imported from Qase count too) | up to 25 |
 | Manual runs that failed (one 10, two 15, three or more 20) | up to 20 |
 | Smoke or Regression type, or a `smoke`, `sanity`, `regression`, `critical` or `p0` tag (Security type: 6) | up to 10 |
 | Written steps (8), expected results on at least half of them (4), preconditions (3) | up to 15 |

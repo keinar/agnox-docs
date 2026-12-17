@@ -84,6 +84,8 @@ Export the project as **JSON** (recommended, because it keeps the nested `suites
 
 Detected by: a top-level `suites` array (JSON), or `suite`/`suite_id` + `title` columns (CSV). Qase's `severity` is read before `priority`, because only severity carries *blocker* and *critical*.
 
+After the test cases are in, you can bring over Qase's **test run history** as completed test cycles: see [Importing Test Runs from Qase](./test-cycles.md#importing-test-runs-from-qase).
+
 ### Xray (Jira)
 
 Export the tests to CSV with one row per step.

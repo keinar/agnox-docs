@@ -127,6 +127,10 @@ When a manual test case is automated, the first run of the automated test can cr
 - **Link & Merge** (after a confirmation) keeps the manual case, with its ID, folder, cycle history, comments and bugs, marks it **Automated**, and gives it the automated test's link, steps and stability. The synced case is deleted; its bug links, comments and cycle items move to the manual case, and the old manual steps are kept in **History**. Later runs of the test update the manual case.
 - **Not a duplicate** stops offering the pair.
 
+Each pair also compares the steps, position by position: **Steps match**, **Steps differ (4 vs 6)**, or **No automated steps** (a Playwright test without `test.step`; the title or ID still decides the pair). A similar title whose steps all match counts as Likely, and among equally strong pairs the one whose steps match comes first.
+
+**Compare** (or a click on the pair) opens both cases side by side: **Manual — Kept** on the left and **Automated — Synced** on the right, with full titles, keys, **Open Test Case** links (new tab), folder vs spec file, severity, tags, description and preconditions. The steps are aligned row by row, step 1 opposite step 1, with their expected results; a row whose actions differ, or a step one side lacks, is highlighted. **Previous** / **Next** (or ← →) move between pairs, and Escape closes only the comparison. **Not a duplicate** and **Link & Merge** in the comparison act at once (no second confirmation) and show the next pair left.
+
 Both actions need a role that can edit test cases; everyone else sees the pairs only. To avoid duplicates in the first place, start the automated test's title with the case key (`AG-TC-12: …`): Agnox then links the run to the manual case on its own.
 
 ---
