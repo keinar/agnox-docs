@@ -58,8 +58,8 @@ The [Project Context](#project-context) then adjusts the score, still without AI
 
 | Match | Effect |
 |---|---|
-| The title, folder, preconditions, description, tags or steps name a **non-automatable keyword**, as a whole word (`BLE` never matches `table`) | −35, reason `Hardware / physical constraint: BLUART`, red `Constraint: BLUART` chip |
-| The case names a **high-cost keyword** (and no hardware keyword with the same word) | −15, reason `High setup / cost: FOTA`, yellow `High setup: FOTA` chip |
+| The title, folder, preconditions, description, tags or steps name a **non-automatable keyword**, as a whole word (`BLE` never matches `table`) | −35, reason `Hardware / physical constraint: NFC`, red `Constraint: NFC` chip |
+| The case names a **high-cost keyword** (and no hardware keyword with the same word) | −15, reason `High setup / cost: long wait`, yellow `High setup: long wait` chip |
 | A synced repository has **helpers** whose name words match the case (`controller-settings.page.ts` for *Change the controller settings*) | +10, reasons `Matched repo: …` and `Helpers: …`, `Helpers: …` chip |
 | Only the repository's **test file and folder words** match (two or more) | +4, `Repo: …` chip |
 
@@ -69,10 +69,10 @@ The [Project Context](#project-context) then adjusts the score, still without AI
 
 Click **Project Context** in the Planner header to give the Planner what it cannot see in your test cases. It is saved per project and needs no AI key: everything is read and matched deterministically (`scoringMode: deterministic`, 0 AI tokens). Every role can see it; Test Managers (Admin, Developer and Manual Tester) can change it.
 
-- **Repositories** (up to 10): link your automation, frontend, backend, mobile, firmware or docs repositories (`owner/repo`, optional branch, role and note). **Sync Digest** reads the repository tree from GitHub, plus `package.json` and `playwright.config` when they are under 100 KB, and stores a small digest: frameworks, test folders, helper files (page objects, fixtures, helpers, Maestro flows) and feature words. Nothing else is downloaded, and the GitHub token of **Settings → Integrations** is used for the request only (public repositories work without one). If the project has no linked repository, the one detected from its CI runs is shown; syncing it links it.
+- **Repositories** (up to 10): link your automation, frontend, backend, mobile, firmware or docs repositories (`owner/repo`, optional branch, role and note). **Sync Digest** reads the repository tree from GitHub, plus `package.json` and `playwright.config` when they are under 100 KB, and stores a small digest: frameworks, test folders, helper files (page objects, fixtures, helpers, Maestro flows) and feature words. Nothing else is downloaded. Agnox reads the repository with the **GitHub App** connected under **Settings → Connectors** when it is installed on the repository's owner and the repository is among its **Selected repositories** (with the **Contents: Read** permission), and otherwise with the **GitHub** token saved there; each is used for the request only, and public repositories work without either. If one fails (an expired token, a repository the App was not granted), the other is tried, and the error names what to fix under **Settings → Connectors**. If the project has no linked repository, the one detected from its CI runs is shown; syncing it links it.
 - **Specs** (up to 20, 50 KB each): paste Markdown or text, or upload a `.md` / `.txt` file, as a spec, architecture note, automation rules or hardware constraints. Agnox splits it into sections by heading (or by paragraph) when you save it.
-- **Hardware / non-automatable keywords**: words such as `BLUART`, `BLE`, `physical reset` or `batteries` that mark a case as hard to automate. Unlike [exclusions](#excluding-cases-that-cannot-be-automated), these cases stay in the list with a lower score.
-- **High cost / heavy setup keywords**: words such as `10 minutes`, `FOTA`, `manual calibration` or `admin tool` for tests that can be automated but cost a lot to set up. They lower the score less (−15).
+- **Hardware / non-automatable keywords**: words such as `physical device`, `barcode scanner`, `NFC` or `batteries` that mark a case as hard to automate. Unlike [exclusions](#excluding-cases-that-cannot-be-automated), these cases stay in the list with a lower score.
+- **High cost / heavy setup keywords**: words such as `long wait`, `manual setup`, `third-party approval` or `admin tool` for tests that can be automated but cost a lot to set up. They lower the score less (−15).
 
 A repository saved under **Run Settings** before Project Context existed is shown in **Repositories** with a **From Run Settings** badge; syncing it links it.
 
