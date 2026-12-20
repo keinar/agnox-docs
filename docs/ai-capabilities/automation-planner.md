@@ -16,7 +16,7 @@ The **Automation Planner** shows which manual test cases to automate next, and g
 
 ## From manual case to automated test
 
-1. Open **Automation Planner**. The manual test cases of the selected project are listed, best candidates first, 100 at a time: **Show 100 more** loads the next ones. **Filters** narrows the list to folders or tags.
+1. Open **Automation Planner**. The manual test cases of the selected project are listed, best candidates first, 100 at a time: **Show 100 more** loads the next ones. **Filters** narrows the list to folders or tags: the **Folder** picker is a searchable tree, and checking a parent folder selects all its sub-folders (a partly selected parent shows a dash). The green **N already automated** pill opens the project's automated test cases, searchable by title, key or folder, with their test file or key and an **Open Test Case** link.
 2. Select up to 30 test cases and click **View Automation Brief**.
 3. Click **Copy Prompt for IDE Agent** and paste it into Claude Code, Cursor or Codex in your test repository. With the [MCP server](../developer-tools/mcp-server.md) connected, you can ask the agent to call `get_automation_brief` instead.
 4. The agent writes the tests and starts each title with the test case key, such as `AG-TC-12: Sign in`.
@@ -54,11 +54,37 @@ A score of 70 or more is **Critical**, 50 or more is **High**, 30 or more is **M
 
 Only passed and failed results count as manual runs. Test cases that are already automated are left out.
 
+The [Project Context](#project-context) then adjusts the score, still without AI:
+
+| Match | Effect |
+|---|---|
+| The title, folder, preconditions, description, tags or steps name a **non-automatable keyword**, as a whole word (`BLE` never matches `table`) | −35, reason `Hardware / physical constraint: BLUART`, red `Constraint: BLUART` chip |
+| The case names a **high-cost keyword** (and no hardware keyword with the same word) | −15, reason `High setup / cost: FOTA`, yellow `High setup: FOTA` chip |
+| A synced repository has **helpers** whose name words match the case (`controller-settings.page.ts` for *Change the controller settings*) | +10, reasons `Matched repo: …` and `Helpers: …`, `Helpers: …` chip |
+| Only the repository's **test file and folder words** match (two or more) | +4, `Repo: …` chip |
+
+---
+
+## Project Context
+
+Click **Project Context** in the Planner header to give the Planner what it cannot see in your test cases. It is saved per project and needs no AI key: everything is read and matched deterministically (`scoringMode: deterministic`, 0 AI tokens). Every role can see it; Test Managers (Admin, Developer and Manual Tester) can change it.
+
+- **Repositories** (up to 10): link your automation, frontend, backend, mobile, firmware or docs repositories (`owner/repo`, optional branch, role and note). **Sync Digest** reads the repository tree from GitHub, plus `package.json` and `playwright.config` when they are under 100 KB, and stores a small digest: frameworks, test folders, helper files (page objects, fixtures, helpers, Maestro flows) and feature words. Nothing else is downloaded, and the GitHub token of **Settings → Integrations** is used for the request only (public repositories work without one). If the project has no linked repository, the one detected from its CI runs is shown; syncing it links it.
+- **Specs** (up to 20, 50 KB each): paste Markdown or text, or upload a `.md` / `.txt` file, as a spec, architecture note, automation rules or hardware constraints. Agnox splits it into sections by heading (or by paragraph) when you save it.
+- **Hardware / non-automatable keywords**: words such as `BLUART`, `BLE`, `physical reset` or `batteries` that mark a case as hard to automate. Unlike [exclusions](#excluding-cases-that-cannot-be-automated), these cases stay in the list with a lower score.
+- **High cost / heavy setup keywords**: words such as `10 minutes`, `FOTA`, `manual calibration` or `admin tool` for tests that can be automated but cost a lot to set up. They lower the score less (−15).
+
+A repository saved under **Run Settings** before Project Context existed is shown in **Repositories** with a **From Run Settings** badge; syncing it links it.
+
 ---
 
 ## The Automation Brief
 
-For each selected test case, the brief has its steps and expected results, preconditions, manual run history, score and reasons. It also names the test repository, detected from the project's GitHub CI runs, with a few existing spec files as examples. If no repository is detected, you can type one. Your **Team Coding Conventions** from Run Settings are included.
+For each selected test case, the brief has its steps and expected results, preconditions, manual run history, score and reasons. It also names the test repository, detected from the project's GitHub CI runs, with a few existing spec files as examples. If no repository is detected, you can type one. **Team Coding Conventions** from Run Settings are optional and included when filled; IDE agents and the MCP server read conventions from the repository itself.
+
+The brief is built for review meetings. Each case opens with its key, full title, score, folder path, severity, manual runs and failures, then a **Feasibility** card with a deterministic verdict: **Likely Not Automatable** (marked not automatable or a hardware keyword), **High Effort / Cost** (a high-cost keyword) or **Good Candidate**, with the reasons. Test Managers can **Mark Not Automatable** (reason optional) or **Keep** right there. Description, preconditions and steps follow as separate cards; **Copy Prompt for IDE Agent**, **Use with MCP**, **Show the prompt** and **Matched Project Context** are in the bar at the bottom.
+
+When the project has a [Project Context](#project-context), the brief adds only what matches the selected cases: the matching helpers of up to three repositories (an automation repository always gives its framework and test folders), up to five spec sections that share the most words with the cases, and the constraints they name. It is capped at 5,000 characters (about 1,250 tokens), so prompts stay short; **Matched Project Context** in the brief shows exactly what was added and its token estimate. The API returns it as `projectContext` with `estimatedContextTokens`.
 
 ---
 
@@ -103,8 +129,23 @@ The dashboard changes exclusions with:
 |---|---|---|
 | `POST` / `DELETE` | `/api/ai/automation-planner/not-automatable` | `{ projectId, testCaseIds, reason? }`: mark (at most 500) / restore |
 | `POST` / `DELETE` | `/api/ai/automation-planner/excluded-suites` | `{ projectId, suite }`: exclude / include a suite or folder path |
+| `GET` | `/api/ai/automation-planner/automated?projectId=` | The project's automated test cases (any role) |
 
 They need the Automation Planner plan capability, the feature flag on, and a Test Manager role.
+
+The Project Context (dashboard, JWT; reads for every role, writes for Test Managers):
+
+| Method | Path | Body |
+|---|---|---|
+| `GET` | `/api/automation-planner/context?projectId=` | The project's repositories, specs, keywords and `aiMode` |
+| `PUT` | `/api/automation-planner/context` | `{ projectId, nonAutomatableRules?: { keywords, note? }, highCostRules?: { keywords, note? }, aiMode? }` |
+| `POST` | `/api/automation-planner/context/repos` | `{ projectId, repoFullName, branch?, role, note? }` |
+| `DELETE` | `/api/automation-planner/context/repos/:repoId?projectId=` | Unlink a repository |
+| `POST` | `/api/automation-planner/context/repos/:repoId/sync` | `{ projectId }`: rebuild the digest (`502` with `lastSyncError` when GitHub cannot be read) |
+| `POST` | `/api/automation-planner/context/specs` | `{ projectId, title, category, content }` |
+| `PUT` / `DELETE` | `/api/automation-planner/context/specs/:specId` | Edit `{ projectId, title?, category?, content? }` / delete (`?projectId=`) |
+
+`aiMode` is stored for a future AI-assisted mode; ranking is always deterministic today. **Self-hosted:** run `migrations/062-project-planner-contexts.ts` (the producer creates the same index at startup).
 
 See the [Public API](../api-reference/public-api-v1.md#automation-planner). Both work with any API key role, and only within your organization. They and the MCP tools do not depend on the feature flag, which controls the dashboard page.
 
