@@ -43,7 +43,9 @@ Comments and string literals are ignored. `// test.only(` or `'use test.fixme('`
 | `missing-test-updates` | warn | Source files changed and no test file did: no JS/TS test, Maestro flow, or other test file (`test_*.py`, `*_test.go`, `*Test.java`, `*_spec.rb`…). Turn it off with `--ignore-missing-tests`. |
 | `invalid-suppression` | **error** | An `agnox-audit-ignore` comment without a reason, or naming an unknown rule. It suppresses nothing. |
 
-A rewritten assertion is not a weakened one: removing `expect(total).toHaveText('$10')` and adding `expect(total).toHaveText('$12')` in the same hunk is fine.
+For JS and TS the auditor also compares complete single-line assertions on the same target within a contiguous edit. A change from `toBe(404)` to `toBeGreaterThanOrEqual(400)` can hide an incorrect status. Changing a literal from `404` to `403` requests a requirements check. Both produce a `weakened-assertions` warning. A changed value may be justified. Verify it against the approved specification and replay a known regression where possible.
+
+This check skips ambiguous pairings, dynamic expected values and multiline rewrites. A clean diff cannot establish that coverage was preserved.
 
 ### Verdict
 
