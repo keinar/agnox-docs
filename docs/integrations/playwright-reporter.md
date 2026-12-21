@@ -26,16 +26,15 @@ yarn add -D @agnox/playwright-reporter
 pnpm add -D @agnox/playwright-reporter
 ```
 
-Requires `@playwright/test` 1.40 or later and Node.js 18 or later. The package is published pre-built on npm — no build step is needed.
+Requires `@playwright/test` 1.41 or later and Node.js 18 or later. The package is published pre-built on npm — no build step is needed.
 
 ---
 
 ## Configuration
 
-> `import 'dotenv/config'` must be the **first line** of `playwright.config.ts` if you load credentials from a local `.env` file, so they exist when Playwright evaluates the reporter config.
+If your shell or CI supplies the environment variables, use the example below directly. For a local `.env` file, install `dotenv` with `npm install -D dotenv` and add `import 'dotenv/config';` before the other imports.
 
 ```typescript
-import 'dotenv/config'; // ← MUST be first
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({

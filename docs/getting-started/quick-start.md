@@ -225,17 +225,15 @@ npm install -D @agnox/playwright-reporter
 
 ### Step 2 — Configure Playwright
 
-> `import 'dotenv/config'` must be the **first line** of `playwright.config.ts`.
+Set `AGNOX_API_KEY` and `AGNOX_PROJECT_ID` in your CI environment. For local `.env` files, install `dotenv` with `npm install -D dotenv` and put `import 'dotenv/config';` first in `playwright.config.ts`.
 
 ```typescript
-import 'dotenv/config'; // ← MUST be first
 import { defineConfig } from '@playwright/test';
-import AgnoxReporter from '@agnox/playwright-reporter';
 
 export default defineConfig({
   reporter: [
     ['list'],
-    [AgnoxReporter, {
+    ['@agnox/playwright-reporter', {
       // apiKey and projectId default to AGNOX_API_KEY and AGNOX_PROJECT_ID
       // environment: 'qa',          // optional: 'development' | 'qa' | 'staging' | 'production' (default AGNOX_ENVIRONMENT, else 'production')
       // runName: 'PR smoke tests',  // optional label in Dashboard
@@ -259,7 +257,7 @@ steps:
     run: npx playwright test
 ```
 
-Results appear in the Dashboard under the **External CI** source filter. From v2.3.0, **screenshots, videos and traces of failed tests upload automatically** to the run's Artifacts tab (`uploadArtifacts: 'failed-only'` by default; `'all'` or `'none'` to change it; 25 MB per file, 150 MB per run).
+For CI runs, choose **External CI** on the Dashboard. For runs from your laptop, choose **Local**. Local runs do not contribute to stability or failure clusters. From v2.3.0, **screenshots, videos and traces of failed tests upload automatically** to the run's Artifacts tab (`uploadArtifacts: 'failed-only'` by default; `'all'` or `'none'` to change it; 25 MB per file, 150 MB per run).
 
 In GitHub Actions, every job and shard of one workflow run is grouped automatically as `<workflow name> #<run number>` (set `AGNOX_GROUP_NAME` for another name).
 
@@ -300,7 +298,7 @@ Once runs are coming in:
 - Check that `chmod +x` ran successfully during the build
 
 ### Reporter is Silent Locally
-- Ensure `import 'dotenv/config'` is the **first line** of `playwright.config.ts`
+- If you use a local `.env` file, install `dotenv` and place `import 'dotenv/config';` first in `playwright.config.ts`
 - Do **not** set `baseUrl` on the reporter to your app URL — omit it entirely
 - Enable `debug: true` in reporter config to see what it's attempting
 
