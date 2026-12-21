@@ -132,6 +132,11 @@ const config: Config = {
           position: 'left',
         },
         {
+          href: 'mailto:sales@agnox.dev?subject=Agnox%20docs%20question',
+          label: 'Get help',
+          position: 'right',
+        },
+        {
           href: 'https://github.com/keinar/agnox-docs',
           label: 'GitHub',
           position: 'right',
@@ -214,6 +219,10 @@ const config: Config = {
             {
               label: 'GitHub',
               href: 'https://github.com/keinar/agnox-docs',
+            },
+            {
+              label: 'sales@agnox.dev',
+              href: 'mailto:sales@agnox.dev?subject=Agnox%20docs%20question',
             },
             {
               label: 'Issues',
