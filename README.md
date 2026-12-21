@@ -161,12 +161,12 @@ npm install --save-dev @agnox/playwright-reporter
 
 ```typescript
 // playwright.config.ts
-import AgnoxReporter from '@agnox/playwright-reporter';
+import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   reporter: [
     ['list'],
-    [AgnoxReporter, {
+    ['@agnox/playwright-reporter', {
       apiKey:    process.env.AGNOX_API_KEY,
       projectId: process.env.AGNOX_PROJECT_ID,
     }],
