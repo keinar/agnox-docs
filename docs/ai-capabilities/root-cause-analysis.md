@@ -16,11 +16,12 @@ Root Cause Analysis explains why a test failed and suggests a fix. Open a failed
 ## How a Diagnosis Is Built
 
 1. **Evidence.** Agnox collects the failed test's name, status, duration, retry, error message, run, group, environment, base URL and Docker image, plus the runtime context captured at the moment of failure: page URL and title, page errors, console errors, failed network requests and a page snapshot (capped). An [Adapter](../integrations/overview) gives the richest context. For GitHub runs, it also adds the [failing test's code and recent changes](#github-code-context).
-2. **Diagnosis.** One call to your organization's AI model returns a **Root Cause** and a **Suggested Fix**. The model is told to base its answer only on the data provided.
+2. **Cross-check.** For a stable test key, the service loads the linked case in the same project, including its description and the last eight steps with expected results. It looks up to six earlier non-local results, filtering by environment and GitHub branch when available, and checks the repository. The rule-based signals described below accompany the evidence. A generated case or an earlier pass alone cannot prove intent.
+3. **Diagnosis.** One call to your organization's AI model returns a **Root Cause** and a **Suggested Fix**. The model is told to base its answer only on the data provided.
 
 All of this data has secrets redacted first, and is passed to the model as clearly marked data, never as instructions.
 
-Diagnoses are cached per organization by failure fingerprint. When the same failure happens again, in this run or another, **Ask AI** answers from the cache without a new AI call.
+The cache key includes the organization, project, run, test and failure. Repeating the request for the same failure in that run saves an AI call. A different run gets a fresh diagnosis even when the error text matches. A bug report can reuse a detailed diagnosis. Generating a bug report does not prefill Ask AI.
 
 ---
 
@@ -69,6 +70,14 @@ Runs from GitLab, Azure DevOps or Bitbucket, and hosted runs started manually or
 - **Never blocks RCA.** If GitHub is slow (each request has a 4-second limit, 6 seconds overall), returns an error, hits its rate limit, or doesn't have the commit yet (for example, a local commit you haven't pushed), RCA still runs, just without code context.
 - **Data, not instructions.** The code is passed to the model as clearly marked data, with secrets redacted.
 - **No tokens exposed.** Your GitHub token is never logged, cached, sent to the model or returned by the API.
+
+### Separate application repository
+
+Set **App Repo** in the project run settings. Grant the existing GitHub integration read access to that repository. On GitHub CI runs, send the full 40-character commit SHA of the deployed application as reporter metadata, for example `metadata: { applicationRevision: process.env.DEPLOYED_SHA }`. Use the actual deployed revision. The test runner SHA may belong to a different repository.
+
+Agnox compares the pinned application revision to the most recent matching pass in the history window when both have distinct revisions. If the earlier revision is missing, a single commit patch supplies a lead only. A comparison can span multiple commits. Neither proves that a change was approved. A matching revision skips the application lookup. Without a configured repository, a valid revision and read access, the model works with the remaining evidence. External links never select the repository.
+
+The application summary adds at most 3,600 characters to the provider input, and case, history and signal data together add at most 6,000. The GitHub badge shows the application revision when its change was included.
 
 ### The `GitHub context` badge
 
