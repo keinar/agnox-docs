@@ -63,6 +63,8 @@ AI features use **your own provider API key (Bring Your Own Key)**. Settings →
    - **Balanced** — failure analysis, flaky-test diagnosis, test generation
    - **Deep reasoning** — automation planning, multi-failure correlation
 
+   Each tier sets the model's reasoning depth: low on **Fast**, medium on **Balanced**, high on **Deep reasoning** (failure analysis asks for low). On Gemini this is always sent as `thinkingLevel` (or a capped `thinkingBudget` on Gemini 2.5), so reasoning never runs unbounded.
+
    Your key unlocks **every tier of its provider, including Deep reasoning, on every plan**. The model list shows the models currently supported for your provider.
    - A model saved earlier that is now a previous generation, retired by its provider, or no longer offered stays selected with a **Legacy** badge. For a retired model, a note says which current model its calls run on. Pick a current model to replace it; Legacy models are not offered for new selections.
    - Only the listed models can be chosen: custom or fine-tuned model IDs are not supported.

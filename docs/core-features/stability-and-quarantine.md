@@ -73,7 +73,7 @@ The result lists concrete causes, the evidence for each, and suggested fixes. Wh
 - Enter `owner/repo` or paste the repository's GitHub URL. Agnox stores it as `owner/repo`. Leave it empty to clear it.
 - **Commit markers** on the timeline read from the App Repository when it's set. Otherwise they fall back to the **test repository**: the repository of the project's most recent GitHub CI run (local and GitLab-routed runs are ignored).
 - **Test code** (snippets for RCA and flaky analysis, and file history) always comes from the test repository.
-- It works in every [execution mode](./execution-modes), External CI included. Private repositories work when the connected GitHub token has `contents: read` access to them.
+- It works in every [execution mode](./execution-modes), External CI included. Private repositories work with the **GitHub App** (installed on the repository's owner, with the repository selected) or a GitHub token with `contents: read` access. The App is tried first; when one can't read the repository, the other is. The same applies to the code that **Analyze** reads for a flaky test.
 
 ---
 

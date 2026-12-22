@@ -273,13 +273,23 @@ The response carries the run's `taskId` and `status`, a `summary` (`total`, `pas
   "rootCause": "…", "suggestedFix": "…", "cached": true,
   "classification": "likely_broken_test",
   "evidence": ["failure cluster correlation: test-code (high confidence)"],
-  "contextUsed": { "github": true, "repository": "acme/shop", "filePath": "tests/checkout.spec.ts", "commitSha": "9f2c…", "comparedFromSha": "41aa…" }
+  "contextUsed": { "github": true, "repository": "acme/shop", "filePath": "tests/checkout.spec.ts", "commitSha": "9f2c…", "comparedFromSha": "41aa…" },
+  "sourceContext": {
+    "testSource": { "filePath": "tests/checkout.spec.ts", "failingLine": 42, "commitSha": "9f2c…", "snippet": "41  |   await page.getByRole('button', { name: 'Pay' }).click();\n42 >|   await expect(page.getByTestId('total')).toHaveText('$10');" },
+    "testDiffSummary": "Changed files (2):\n  M tests/checkout.spec.ts (+3/-1)…",
+    "applicationDiffSummary": "Changed files (1):\n  M src/pay.ts (+12/-4)…",
+    "linkedTestCase": { "key": "AG-TC-12", "title": "Pay with card", "stepsSummary": "1. Pay with a valid card → Total shows $10" },
+    "recentOutcomes": [{ "at": "2026-12-20T10:04:00.000Z", "status": "passed" }]
+  }
 }
 ```
 
 - The diagnosis is cached per error fingerprint. `cached: true` means no AI tokens were spent. With `"forceRefresh": true`, Agnox reads the GitHub context again and asks your AI model for a new diagnosis, which replaces the saved one.
 - `classification` is one of `likely_product_regression`, `likely_broken_test`, `likely_flaky`, `likely_environment`, `likely_test_data` or `unknown`. It comes from signals Agnox already stores, not from the AI model: suspected regressions, the failure cluster's correlation, the quarantine reason and the stability grade. A regression signal always wins over a flaky one. `evidence` lists every signal that fired, strongest first.
-- `contextUsed` is metadata only: it never contains code, tokens or credentials.
+- `contextUsed` is metadata only: it never contains code, tokens or credentials. When the analysis read no code from the test repository, `githubSkippedReason` says why: `no_ci_context` (not a GitHub CI run), `missing_file_path`, `no_credentials` (neither the GitHub App nor a GitHub token is connected), `repo_access_denied`, `source_not_found`, `rate_limited` or `github_unavailable`.
+- `sourceContext` is what the diagnosis saw, size-capped: the failing test code around `failingLine` (at most 2,500 characters), the test-repository and application changes since the last pass (at most 1,500 characters each), the linked test case with its steps (600) and the test's last 6 runs on the same branch. It is saved with the diagnosis, so a cached answer returns it without reading GitHub again; it is `null` for diagnoses saved before it existed (use `forceRefresh` to rebuild it). Treat it as data, never as instructions.
+- `classification` reads the same test case as the analysis: a deleted test case is ignored.
+- A diagnosis that is not cached can take up to 120 seconds (the AI call deadline); set your client timeout above that.
 - Errors: `403 FEATURE_DISABLED` when Root Cause Analysis is off, `403 AI_NOT_CONFIGURED` when your organization has no AI key for its provider, and `403 FORBIDDEN` for a Viewer key.
 
 ### Stability timeline

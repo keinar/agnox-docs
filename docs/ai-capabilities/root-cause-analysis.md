@@ -45,11 +45,15 @@ The dashboard's **AI Analysis** tab shows the diagnosis only.
 
 ## GitHub Code Context
 
-When your organization has connected a GitHub token, RCA also reads the failing test's code and what changed since it last passed. That lets it tell a product bug from an outdated locator from a flaky test.
+When your organization has connected the GitHub App or a GitHub token, RCA also reads the failing test's code and what changed since it last passed. That lets it tell a product bug from an outdated locator from a flaky test.
 
 ### Requirements
 
-- A GitHub token under **Settings → Connectors → CI Providers → GitHub**, with **Contents: read** access to the test repository. It's the same token Agnox uses for pull request integration.
+- Read access to the test repository, either:
+  - the **GitHub App** under **Settings → Connectors → GitHub App**, installed on the repository's owner with the repository among its **Selected repositories**. Agnox uses a short-lived token limited to that repository with **Contents: Read**. It's tried first.
+  - a GitHub token under **Settings → Connectors → CI Providers → GitHub**, with **Contents: read** access. It's the same token Agnox uses for pull request integration.
+
+  When one of them can't read the repository (an expired token, a repository the App wasn't granted), the other is tried.
 - A run that came from GitHub, with its repository and commit or branch:
   - **External CI** runs reported by `@agnox/playwright-reporter` on GitHub Actions.
   - **Agnox Hosted** runs triggered by the GitHub Smart PR Routing webhook, or by `POST /api/ci/trigger` with `ciContext.source: "github"`.
@@ -69,7 +73,21 @@ Runs from GitLab, Azure DevOps or Bitbucket, and hosted runs started manually or
 - **Org-scoped cache.** GitHub responses are cached in Redis under keys that include your organization: 24 hours for commit SHAs, 10 minutes for branch references and for "not found" results. Another organization can never read your cached code.
 - **Never blocks RCA.** If GitHub is slow (each request has a 4-second limit, 6 seconds overall), returns an error, hits its rate limit, or doesn't have the commit yet (for example, a local commit you haven't pushed), RCA still runs, just without code context.
 - **Data, not instructions.** The code is passed to the model as clearly marked data, with secrets redacted.
-- **No tokens exposed.** Your GitHub token is never logged, cached, sent to the model or returned by the API.
+- **No tokens exposed.** Your GitHub token and the App's installation tokens are never logged, sent to the model or returned by the API. Installation tokens are cached encrypted until they expire.
+
+### When there is no GitHub context
+
+`contextUsed.githubSkippedReason` (in the API and the MCP `get_rca_analysis` tool) says why the test code is missing:
+
+| Reason | Meaning |
+|--------|---------|
+| `no_ci_context` | The run didn't come from GitHub CI (a local, manual, scheduled or GitLab/Azure/Bitbucket run). |
+| `missing_file_path` | The test result has no spec file. |
+| `no_credentials` | Neither the GitHub App nor a GitHub token is connected. |
+| `repo_access_denied` | The App or the token can't read the repository: it was refused (`401`/`403`), the App is installed on another account or suspended, or the repository isn't selected. |
+| `source_not_found` | The file, the commit (not pushed yet?) or the failing line wasn't found. |
+| `rate_limited` | GitHub's rate limit was reached. Try **Re-analyze** later. |
+| `github_unavailable` | GitHub didn't answer in time or failed. |
 
 ### Separate application repository
 
@@ -82,6 +100,10 @@ The application summary adds at most 3,600 characters to the provider input, and
 ### The `GitHub context` badge
 
 When code context was used, the diagnosis shows a **GitHub context** badge with the file, the commit it was read at, and the commit the diff starts from, for example `tests/checkout.spec.ts @ 3f2a9c1 · diff since 8b41d07`. It shows only file paths and commit SHAs. The badge also appears on saved diagnoses.
+
+### Response time
+
+A new diagnosis is one model call, retried only when the provider fails or doesn't answer within 60 seconds. RCA asks the model for a short, low-depth reasoning pass: on Gemini models the reasoning depth is always set (`thinkingLevel`, or a capped `thinkingBudget` on Gemini 2.5) instead of left to the model, which keeps answers well inside that limit. A cached diagnosis is immediate.
 
 ---
 
