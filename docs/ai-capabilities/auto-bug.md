@@ -30,7 +30,9 @@ Automatically generate a structured, Jira-ready bug report from a failed executi
 
 ## Reuse of Diagnoses
 
-The report reuses the [Root Cause Analysis](./root-cause-analysis) diagnoses already cached for the run's failed tests, so those tests cost no new analysis. The model diagnoses at most 5 more failed tests, and caches those diagnoses in turn, so a later **Ask AI** on the same failure answers from the cache.
+The report reuses the [Root Cause Analysis](./root-cause-analysis) diagnoses already cached for the run's failed tests, so those tests cost no new analysis. The model diagnoses at most 5 more failed tests in the same call. Those shorter diagnoses are not cached, so a later **Ask AI** on such a test runs its own analysis.
+
+Reports follow the same rules as Root Cause Analysis: a suggested fix or patch that would change what a test checks, or that doesn't say what it changes, is [replaced or left out](./root-cause-analysis#when-the-suggested-fix-is-replaced). While a failed test of the run is a suspected regression, only product changes are suggested as patches. When something was left out, the analysis text starts with a note. Review the report before you create a ticket.
 
 All evidence is passed to the model as clearly marked data, never as instructions.
 

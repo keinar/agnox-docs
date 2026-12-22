@@ -51,9 +51,9 @@ For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the
 | Tool | Used for |
 |---|---|
 | `list_recent_executions` | Find the run to look at |
-| `get_execution_failures` | Error, spec file, failure signature, test key and page context (URL, test ids, DOM snapshot) of each failed test |
-| `get_failing_test_context` | One failing test with its stability context (main vs branch pass rate, branch-regression suspicion) |
-| `get_rca_analysis` | Root cause analysis of one failed test, classified as product regression, broken test, flaky, environment or test data, with the evidence |
+| `get_execution_failures` | `testId`, error, spec file, failure signature, test key and page context (URL, test ids, DOM snapshot) of each failed test |
+| `get_failing_test_context` | One failing test with its failing line and stability context (main vs branch pass rate, what the newest runs show, regression suspicion) |
+| `get_rca_analysis` | Root cause analysis of one failed test, classified as product regression, broken test, flaky, environment or test data, with the supporting, conflicting and missing evidence |
 | `get_stability_timeline` | Daily pass rate and the commits around each drop |
 | `get_area_quality_history` | Risk history of a file, folder or feature before you change it |
 | `get_release_readiness` | Whether the project can ship: `READY`, `REVIEW_REQUIRED` or `BLOCKED` from the latest CI runs, with the checks behind it ([Release Readiness Gate](../guides/release-readiness-gate.md)) |
@@ -118,7 +118,7 @@ When a run goes red, ask the agent in the IDE rather than opening the dashboard:
 
 The agent calls `list_recent_executions` with `{ "status": "FAILED", "limit": 1 }`, then `list_failure_clusters`. One cluster covering most of the failures usually means a shared cause (an expired login, a service down, a changed API) rather than many separate bugs. Fix that once.
 
-For a single failure, `get_execution_failures` returns the error, the spec file, and the page context captured at failure: the URL, the `data-testid` values on the page and a DOM snapshot. `get_rca_analysis` then classifies it, with the evidence: `likely_product_regression` (the test is probably right), `likely_broken_test` (UI or locator drift), `likely_flaky`, `likely_environment` or `likely_test_data`. When the pass rate fell, `get_stability_timeline` shows the drop and the commits that landed around it. That is usually enough for the agent to tell a product bug from a test bug without re-running anything.
+For a single failure, `get_execution_failures` returns the error, the spec file, and the page context captured at failure: the URL, the `data-testid` values on the page and a DOM snapshot. `get_rca_analysis` then classifies it, with the evidence: `likely_product_regression` (the test is probably right), `likely_broken_test` (UI or locator drift), `likely_flaky`, `likely_environment` or `likely_test_data`. No diagnosis permits changing an expected value: when the new behavior looks intended, or `diagnosis.humanReviewRecommended` is `true`, the agent asks a person. When the pass rate fell, `get_stability_timeline` shows the drop and the commits that landed around it. That is usually enough for the agent to tell a product bug from a test bug without re-running anything.
 
 Before the agent edits a page or a spec, have it call `get_area_quality_history` for that area. A `high` risk means a suspected regression lives there: read it first, and don't touch it as part of an unrelated change.
 

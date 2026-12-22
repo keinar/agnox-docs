@@ -15,6 +15,19 @@ Every result is linked to its test case by a **stable test key** (spec file path
 
 ---
 
+## What Each Measurement Means
+
+| | What it says | What it doesn't say |
+|---|---|---|
+| **Stability grade** (A–F) | The pass rate of the last 20 runs, lowered by frequent retries | Why the test fails. One pass and one failure is a D; so is a test that found a real bug |
+| **Flaky history** | Inconsistent results on comparable runs: at least 3 pass/fail flips with 2 failures, or 2 passes only on retry, in the last 10 runs | That the current failure is a flake. A flaky test can still catch a real bug |
+| **Suspected regression** | The 3 or more newest runs all failed (or it fails only on a feature branch) | Which change caused it |
+| **Current diagnosis** | The [classification](../ai-capabilities/root-cause-analysis.md#classification) of one failure, with its evidence, confidence and conflicts | That a person has confirmed it |
+
+Flips are counted only between **comparable** runs: in the same environment, and not between two runs whose application revisions are known and different. A run without a known revision still counts, with lower confidence: such a history can still quarantine a test when auto-quarantine is on (the reason then says that product changes are not ruled out), but [Root Cause Analysis](../ai-capabilities/root-cause-analysis.md#stored-signals) never uses it alone to explain a wrong value. Report the application revision (`applicationRevision`) to tell the two apart. With fewer than 4 runs, Agnox says that the history is too short instead of guessing.
+
+---
+
 ## Stability Timeline (0 AI tokens)
 
 The timeline card at the top of the page charts the project's **daily pass rate** over the last **7, 14 or 30 days** (UTC days, finished runs only, local runs excluded).
@@ -100,10 +113,10 @@ After each run, Agnox looks at the test's **last 10 runs** (retries collapsed in
 
 | Signal | Rule | Reason code |
 |--------|------|-------------|
-| **Oscillation** | At least **3** flips between pass and fail, with at least **2** failures | `auto_flaky_oscillation` |
+| **Oscillation** | At least **3** flips between pass and fail on [comparable runs](#what-each-measurement-means), with at least **2** failures | `auto_flaky_oscillation` |
 | **Passes on retry** | At least **2** runs passed only after a retry | `auto_flaky_retry` |
 
-Example: `PASS → FAIL → PASS → FAIL` is quarantined.
+Example: `PASS → FAIL → PASS → FAIL` is quarantined, unless each result came from another environment or another known [application revision](../ai-capabilities/root-cause-analysis.md#separate-application-repository). A low stability grade never quarantines a test.
 
 If the failures all happened on a single feature branch while the project's [base branches](#base-branches) (and scheduled runs) stayed green, the test is treated as a probable pull request regression and is not quarantined.
 
@@ -113,7 +126,7 @@ A **consistent failure streak** means **3 or more** most recent runs failed with
 
 - is marked **Likely regression** in the **Flaky & Failing** list;
 - is **never auto-quarantined**, even if it was flaky before;
-- **keeps failing the Quality Gate** until it is fixed, or until someone quarantines it on purpose.
+- **keeps failing the Quality Gate** until it is fixed, or until someone quarantines it on purpose. Quarantining it through the Public API or MCP answers with a warning.
 
 ### Protected tags
 

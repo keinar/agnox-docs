@@ -59,7 +59,7 @@ List endpoints take `limit` (1–100, default 25; larger values are clamped to 1
 | 401 | | Missing, invalid or revoked key |
 | 403 | `FORBIDDEN`, `ENTITLEMENT_REQUIRED`, `FEATURE_DISABLED`, `EXTERNAL_CI_DISABLED` | The key's role may not do this, the plan does not include the capability (the body names `feature` and `requiredPlan`), the feature is off for the organization, or a quota is reached |
 | 404 | `NOT_FOUND`, `NOTHING_TO_EXPORT` | Not found in your organization (another organization's ids are always 404) |
-| 409 | `CONFLICT` | The cycle cannot take the run |
+| 409 | `CONFLICT`, `AMBIGUOUS_TEST` | The cycle cannot take the run; or a test title matches several failed tests of the run (the message lists their `testId`s) |
 | 422 | `RUN_SETTINGS_MISSING` | Smart PR: the project has no run settings (Docker image) yet |
 | 429 | | Rate limited |
 
@@ -103,7 +103,7 @@ Over the limit, the API answers `429` with a body such as:
 | POST | `/api/v1/digest` | Send (or preview with `dryRun`) the [Pipeline Digest](../integrations/slack.md#pipeline-digest) of a run group to Slack and/or the Generic Webhook: one message for a whole CI pipeline run. No AI tokens. Developer or Admin key. See [Pipeline Digest](#pipeline-digest) |
 | GET | `/api/v1/executions/{taskId}` | One run with its counts |
 | POST | `/api/v1/reports` | Upload JUnit XML or Allure results as a finished run. `201 { taskId, status, format, summary, … }`. Developer or Admin key |
-| GET | `/api/v1/executions/{taskId}/failures` | Failed tests with error, signature, file, test key, linked test case and page context |
+| GET | `/api/v1/executions/{taskId}/failures` | Failed tests with `testId`, error, signature, file, test key, linked test case and page context. `includeAnalysis=false` leaves the saved AI diagnoses out |
 | POST | `/api/v1/executions/{taskId}/investigations` | Record an investigation of a run or one of its tests: status, root cause, confidence, evidence, PR and ticket links. `201`. Developer or Admin key. See [External investigations](#external-investigations) |
 | PATCH | `/api/v1/executions/{taskId}/investigations/{investigationId}` | Change the status, root cause, confidence, evidence or links of a recorded investigation. Developer or Admin |
 | GET | `/api/v1/executions/{taskId}/investigations` | Investigations recorded for a run, newest first. `testKey` |
@@ -120,8 +120,8 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/test-cycles/{id}` | One cycle with its items |
 | GET | `/api/v1/failure-clusters` | Most frequent failure signatures. `projectId`, `days` (1–30), `limit`. Needs Root Cause Analysis |
 | GET | `/api/v1/quality/unstable-tests` | Tests that need attention: quarantined, scored D or F, or suspected regressions, with their Safe Auto-Quarantine metadata. `projectId` (required) |
-| GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, stack snippet, last step, report URL, the run it came from (`taskId`, `runName`, `groupName`) and stability context. `projectId` (required); one of `testId`, `testKey`, `testTitle` (alias `testName`) or `specFile`; `executionId` (alias `taskId`), `groupName`. Without a run id, the newest of the last 30 FAILED/UNSTABLE runs holding the test is used, so a failure in an earlier shard is found |
-| POST | `/api/v1/executions/{taskId}/analysis` | Root cause analysis of one failed test: diagnosis, classification with evidence, `contextUsed`. Body: `testId` or `testTitle`, `forceRefresh`. Needs Root Cause Analysis and your organization's AI key; Developer or Admin key |
+| GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, failing line, stack snippet, last step, report URL, the run it came from (`taskId`, `runName`, `groupName`) and stability context. `projectId` (required); one of `testId`, `testKey`, `testTitle` (alias `testName`) or `specFile`; `executionId` (alias `taskId`), `groupName`. Without a run id, the newest of the last 30 FAILED/UNSTABLE runs holding the test is used, so a failure in an earlier shard is found |
+| POST | `/api/v1/executions/{taskId}/analysis` | Root cause analysis of one failed test: diagnosis, classification with evidence, `diagnosis`, `contextUsed`, `sourceContext`, `performance`. Body: `testId` or `testTitle`, `forceRefresh`. Needs Root Cause Analysis and your organization's AI key; Developer or Admin key |
 | GET | `/api/v1/quality/stability-timeline` | Daily pass rate with the GitHub commits of the same window. `projectId` (required), `days` (`7`, `14` or `30`, default 14) |
 | GET | `/api/v1/projects/{projectId}/release-readiness` | [Release Readiness Gate](../guides/release-readiness-gate.md) verdict (`READY`, `REVIEW_REQUIRED`, `BLOCKED`) with its checks, evaluated runs and blocking failures. `branch`, `commit`, `environment`, `groupName` |
 | GET | `/api/v1/projects/{projectId}/release-readiness/policy` | The project's release gate policy, its defaults and the customized fields |
@@ -264,30 +264,52 @@ The response carries the run's `taskId` and `status`, a `summary` (`total`, `pas
 
 ### Root cause analysis
 
-`POST /api/v1/executions/{taskId}/analysis` with `{ "testId": "t1" }` (or `testTitle`) returns:
+`POST /api/v1/executions/{taskId}/analysis` with `{ "testId": "t1" }` returns the answer below. Take `testId` from [`/failures`](#failures). `testTitle` works too: an exact match first, then a part of the title; when several failed tests match, the answer is `409 AMBIGUOUS_TEST`.
 
 ```json
 {
-  "taskId": "run-k3j2", "testName": "checkout › pays with card", "file": "tests/checkout.spec.ts",
+  "taskId": "run-k3j2", "testId": "t1", "testName": "checkout › pays with card", "file": "tests/checkout.spec.ts",
   "testKey": "4c1f…", "failureSignature": "a1b2c3d4e5f6a7b8c9d0e1f2",
   "rootCause": "…", "suggestedFix": "…", "cached": true,
-  "classification": "likely_broken_test",
-  "evidence": ["failure cluster correlation: test-code (high confidence)"],
+  "classification": "likely_product_regression",
+  "evidence": [],
+  "diagnosis": {
+    "category": "product_regression", "agreement": "model_only", "confidence": "medium",
+    "supportingEvidence": [
+      "the application revision changed since the last pass; no change to the test is known",
+      "the AI model quotes an expected result of linked test case AG-TC-12 for the asserted result; the quote is there, its meaning is not verified"
+    ],
+    "conflictingEvidence": [],
+    "missingEvidence": ["only 2 comparable run(s): too few to judge flakiness", "Agnox has no release policy or approval record for a behavior change: confirm the intent with the owner"],
+    "recommendedAction": "fix_product", "preserveAssertion": true, "humanReviewRecommended": false, "fixWithheld": null
+  },
+  "provenance": { "generatedAt": "2026-12-20T10:05:00.000Z", "evaluatedAt": "2026-12-20T11:30:00.000Z", "changedSinceGenerated": [] },
   "contextUsed": { "github": true, "repository": "acme/shop", "filePath": "tests/checkout.spec.ts", "commitSha": "9f2c…", "comparedFromSha": "41aa…" },
   "sourceContext": {
-    "testSource": { "filePath": "tests/checkout.spec.ts", "failingLine": 42, "commitSha": "9f2c…", "snippet": "41  |   await page.getByRole('button', { name: 'Pay' }).click();\n42 >|   await expect(page.getByTestId('total')).toHaveText('$10');" },
+    "testSource": { "filePath": "tests/checkout.spec.ts", "failingLine": 42, "failingLineSource": "reported", "commitSha": "9f2c…", "snippet": "41  |   await page.getByRole('button', { name: 'Pay' }).click();\n42 >|   await expect(page.getByTestId('total')).toHaveText('$10');" },
     "testDiffSummary": "Changed files (2):\n  M tests/checkout.spec.ts (+3/-1)…",
     "applicationDiffSummary": "Changed files (1):\n  M src/pay.ts (+12/-4)…",
     "linkedTestCase": { "key": "AG-TC-12", "title": "Pay with card", "stepsSummary": "1. Pay with a valid card → Total shows $10" },
     "recentOutcomes": [{ "at": "2026-12-20T10:04:00.000Z", "status": "passed" }]
+  },
+  "performance": {
+    "cacheHit": true, "totalMs": 41, "cacheLookupMs": 6, "evidenceCollectionMs": 30,
+    "generation": {
+      "totalMs": 9120, "evidenceCollectionMs": 640, "applicationFetchMs": 510, "githubFetchMs": 720, "contextWallMs": 722,
+      "llmWallTimeMs": 8350, "providerAttempts": 1, "fallbackCount": 0, "repaired": false
+    }
   }
 }
 ```
 
 - The diagnosis is cached per error fingerprint. `cached: true` means no AI tokens were spent. With `"forceRefresh": true`, Agnox reads the GitHub context again and asks your AI model for a new diagnosis, which replaces the saved one.
-- `classification` is one of `likely_product_regression`, `likely_broken_test`, `likely_flaky`, `likely_environment`, `likely_test_data` or `unknown`. It comes from signals Agnox already stores, not from the AI model: suspected regressions, the failure cluster's correlation, the quarantine reason and the stability grade. A regression signal always wins over a flaky one. `evidence` lists every signal that fired, strongest first.
+- `classification` is one of `likely_product_regression`, `likely_broken_test`, `likely_flaky`, `likely_environment`, `likely_test_data` or `unknown`. Fixed rules reconcile the signals Agnox stores with the category of the AI diagnosis. A suspected regression is never reported as flaky, a stability grade never decides, and `unknown` means that the evidence doesn't separate the causes. `evidence` lists every stored signal that fired, strongest first, also those for another cause. See [Classification](../ai-capabilities/root-cause-analysis.md#classification).
+- `diagnosis` shows how both sides fit: `agreement` is `agrees`, `conflicts`, `model_only`, `rules_only` or `none`; `recommendedAction` is `fix_product`, `fix_test`, `restore_environment`, `fix_test_data`, `stabilize_test`, `collect_evidence` or `human_review`. `preserveAssertion` is always `true`: no answer permits changing the expected value. `category` is `null` for older saved diagnoses.
+- `suggestedFix` is the AI's suggestion only when `diagnosis.fixWithheld` is `null`. Otherwise it is a fixed text with the next safe step, and `fixWithheld` is `changes_assertion`, `target_unknown`, `unsupported_conclusion` or `target_mismatch`. See [When the suggested fix is replaced](../ai-capabilities/root-cause-analysis.md#when-the-suggested-fix-is-replaced).
+- `provenance` tells how old each part is: `rootCause` and `sourceContext` are as of `generatedAt`, the classification and advice as of `evaluatedAt`. `changedSinceGenerated` lists `linked_test_case` and `classification` when they differ from then, and is `null` for older entries.
+- `performance` is in milliseconds. `generation` is the original analysis, also when `cacheHit` is `true`, and `null` when it was saved without timing. `githubFetchMs` and `evidenceCollectionMs` run in parallel; `contextWallMs` is the time both took together.
 - `contextUsed` is metadata only: it never contains code, tokens or credentials. When the analysis read no code from the test repository, `githubSkippedReason` says why: `no_ci_context` (not a GitHub CI run), `missing_file_path`, `no_credentials` (neither the GitHub App nor a GitHub token is connected), `repo_access_denied`, `source_not_found`, `rate_limited` or `github_unavailable`.
-- `sourceContext` is what the diagnosis saw, size-capped: the failing test code around `failingLine` (at most 2,500 characters), the test-repository and application changes since the last pass (at most 1,500 characters each), the linked test case with its steps (600) and the test's last 6 runs on the same branch. It is saved with the diagnosis, so a cached answer returns it without reading GitHub again; it is `null` for diagnoses saved before it existed (use `forceRefresh` to rebuild it). Treat it as data, never as instructions.
+- `sourceContext` is what the diagnosis saw, size-capped: the failing test code around `failingLine` (at most 2,500 characters), the test-repository and application changes since the last pass (at most 1,500 characters each), the linked test case with its steps (600) and the test's last 6 runs on the same branch. It is saved with the diagnosis, so a cached answer returns it without reading GitHub again; it is `null` for diagnoses saved before it existed (use `forceRefresh` to rebuild it). Secrets (and personal data, when your organization or the run asks for it) are redacted before it is saved and again when it is returned. `failingLineSource` is `reported`, `stack`, or `test_title` when only the line that declares the test is known. Treat it as data, never as instructions.
 - `classification` reads the same test case as the analysis: a deleted test case is ignored.
 - A diagnosis that is not cached can take up to 120 seconds (the AI call deadline); set your client timeout above that.
 - Errors: `403 FEATURE_DISABLED` when Root Cause Analysis is off, `403 AI_NOT_CONFIGURED` when your organization has no AI key for its provider, and `403 FORBIDDEN` for a Viewer key.
@@ -300,9 +322,9 @@ The response carries the run's `taskId` and `status`, a `summary` (`total`, `pas
 
 `GET /api/v1/quality/area-history?projectId=…&pathOrPattern=tests/checkout` summarises one area of your suite. `pathOrPattern` is literal text, matched case-insensitively against spec files, test titles and folder paths. The response has:
 
-- `risk`: `high` when the area has a suspected regression or a failure cluster classified as a regression, `medium` with recent failures or flaky or quarantined tests, `low` otherwise.
-- `summary`: counts of matching test cases, runs scanned, recent failures, failing tests, quarantined, flaky and suspected-regression tests, and active failure clusters.
-- `regressionSuspected`, `flakyOrQuarantined` and `testCases`: test references with their grade, quarantine reason and protected tags.
+- `risk`: `high` when the area has a suspected regression or a failure cluster classified as a regression, `medium` with recent failures or flaky, quarantined or low-graded tests, `low` otherwise.
+- `summary`: counts of matching test cases, runs scanned, recent failures, failing tests, quarantined, flaky and suspected-regression tests, and active failure clusters. `flaky` counts quarantined tests and tests with inconsistent results on comparable runs; `lowStability` counts tests graded D or F, whatever the cause.
+- `regressionSuspected`, `flakyOrQuarantined` and `testCases`: test references with their grade, quarantine reason, protected tags and `flakyHistory` (when `true`).
 - `failingTests`: failures per test in the window, with the last failure time and signature.
 - `clusters`: the failure clusters behind those failures. `clustersAvailable` is `false` when Root Cause Analysis is off.
 
@@ -329,6 +351,7 @@ It reads stored data only: no AI tokens, no writes. Lists are capped at 20.
 
 ```json
 {
+  "testId": "t1",
   "name": "checkout › pays with card",
   "file": "tests/checkout.spec.ts",
   "testKey": "4c1f…",
@@ -344,9 +367,24 @@ It reads stored data only: no AI tokens, no writes. Lists are capped at 20.
     "networkErrors": [{ "url": "https://shop.test/api/pay", "status": 500, "method": "POST" }],
     "testIds": ["pay-button"],
     "domSnapshot": "<button data-testid=\"pay-button\">Pay</button>"
-  }
+  },
+  "contextStatus": "available"
 }
 ```
+
+- `testId` names exactly one test of the run. Pass it to [`/analysis`](#root-cause-analysis) and `/quality/failing-test-context`; a title can match several tests, for example one per browser project. It is absent only on old results stored without one.
+- `contextStatus` is `not_captured` when no page context was recorded, which is normal for a test without a browser page, such as an API test.
+- `analysis` (`rootCause`, `suggestedFix`, `generatedAt`, `classification`, `fixWithheld`) is the saved AI diagnosis, when there is one, under the same rules as [Root cause analysis](#root-cause-analysis). `classification` is `null` when it has to be decided again with `POST …/analysis`: the diagnosis is older than the current rules, or a regression is suspected since.
+
+#### Independent investigation
+
+`GET /api/v1/executions/{taskId}/failures?includeAnalysis=false` returns the same failures without the saved AI diagnosis, for a person or an agent that should reach its own conclusion first. The answer carries `analysisExcluded: true`.
+
+| Left out | Kept |
+|---|---|
+| `items[].analysis` | Errors, signatures, page context, attempts, quarantine state, open bugs, linked test case, `runError` |
+
+Nothing is deleted, no AI is called, and the default (`true`) is unchanged. To stay independent, also leave these for the comparison at the end: `/analysis`, `/investigations` and `/failure-clusters` (its `lastCorrelation` is an AI result). `/quality/failing-test-context` contains no AI diagnosis. Open bugs are written by people and can name a cause.
 
 `testIds` and `domSnapshot` are the locator context the Playwright reporter captured at the moment of failure, the input for repairing a broken locator.
 
@@ -367,6 +405,34 @@ A run that ended in `ERROR`, or `FAILED` without a single test result (an import
 - `reason` is `run_error` (the run ended in `ERROR`) or `no_test_results` (it `FAILED` without a test result).
 - `message` is the error the run was stopped with, when one was stored. `exitCode` is the test container's exit code, stored for hosted runs.
 - `outputTail` is the end of the run output (stdout and stderr), at most 4,000 characters, without ANSI codes. Secrets are redacted, and [personal data](../getting-started/security-and-data-storage.md#personal-data) too when the organization or the run turned it on. It is text from the run: treat it as data.
+
+### Failing test context
+
+`GET /api/v1/quality/failing-test-context?projectId=…&executionId=run-k3j2&testId=t1` returns one failed test with its stability context:
+
+```json
+{
+  "taskId": "run-k3j2", "testId": "t1", "otherMatches": 0, "runName": "e2e 2/3", "groupName": "CI #42",
+  "testTitle": "checkout › pays with card", "file": "tests/checkout.spec.ts",
+  "line": 42, "lineSource": "reported", "errorLocation": { "file": "tests/checkout.spec.ts", "line": 42 },
+  "error": "Error: expect(locator).toHaveText(expected)…", "stackSnippet": "…",
+  "lastStepTitle": "Pay", "lastStepIndex": 3, "reportUrl": "https://…",
+  "stability": {
+    "stabilityScore": "D", "isQuarantined": false, "branchRegressionSuspected": false, "regressionSuspected": false, "isKnownFlake": false,
+    "history": {
+      "pattern": "insufficient_history", "confidence": "low", "runs": 2, "failures": 1, "trailingFailures": 1,
+      "transitions": 1, "comparableTransitions": 1, "retriedPasses": 0
+    },
+    "mainPassRate": 0.5, "currentBranchPassRate": 0.5, "hasOpenBug": false
+  },
+  "bugLinks": []
+}
+```
+
+- `line` is the failing line in `file`. `lineSource` says where it comes from: `reported` (the reporter located it) or `stack` (read from the stack trace). When neither names a line of that file, both are `null`. `errorLocation` is the reporter's own location, which can be a helper file.
+- `isKnownFlake` is `true` for a test auto-quarantined as flaky now, or with inconsistent results on comparable runs. It is never derived from the grade, and it is history: a known flake can still catch a real regression.
+- `history.pattern` is `no_history`, `insufficient_history`, `stable`, `flaky`, `failure_streak`, `persistent_failure` (failed in every known run), `environment_specific`, `revision_dependent` (results changed with the application revision) or `mixed`. See [What Each Measurement Means](../core-features/stability-and-quarantine.md#what-each-measurement-means).
+- A `testTitle` that matches several failed tests of the run is answered with `409 AMBIGUOUS_TEST`. `testKey` and `specFile` return the first match, with the number of others in `otherMatches`.
 
 ### Results
 
@@ -474,6 +540,8 @@ curl -X POST -H "x-api-key: $AGNOX_API_KEY" -H "content-type: application/json" 
   https://api.agnox.dev/api/v1/test-cases/quarantine \
   -d '{"projectId":"665f…","testKey":"4c1f…","title":"checkout › pays with card","quarantined":true}'
 ```
+
+Quarantining a suspected product regression works, and answers with `warnings`: while it is quarantined, its failures don't fail a run.
 
 ### Sync test cases from code
 

@@ -132,6 +132,7 @@ Hosted test containers run with all Linux capabilities dropped, `no-new-privileg
 - **Encrypted at rest.** Provider keys are encrypted with **AES-256-GCM**. They are never shown again, logged or returned by the API, and are decrypted only for the AI call made on your behalf.
 - **Redaction.** Before any prompt is sent, Agnox removes recognizable secrets (private keys, tokens, passwords) and the exact values of your project's secret environment variables. When [personal data redaction](#personal-data) is on for the organization, or for the run a Root Cause Analysis or bug report is about, personal data is removed from every prompt too. If the secret or setting lookup fails, the AI call is refused rather than sent unredacted.
 - **GitHub code context.** When a GitHub token is connected, Root Cause Analysis and flaky test analysis read a capped snippet of the test file and recent diffs at analysis time. GitHub responses are cached in Redis for at most 24 hours, under keys scoped to your organization. The token is never logged, cached or sent to the model. See [Root Cause Analysis](../ai-capabilities/root-cause-analysis#github-code-context).
+- **Saved diagnoses.** A Root Cause Analysis is saved with a redacted, size-capped copy of the code, diffs and test case text it saw. That entry expires **30 days after the diagnosis was generated**; reading it doesn't extend that. The explanation and the suggested fix are also saved on the run and stay as long as the run does. Entries saved before redaction was added are redacted each time they are read.
 - **No training by Agnox.** Agnox doesn't train models on your data. AI requests go to your provider under your own account, so your provider's data-use terms for that account apply.
 
 ---
@@ -147,6 +148,30 @@ Hosted test containers run with all Linux capabilities dropped, `no-new-privileg
 | **Project secret environment variables** | Encrypted at rest with AES-256-GCM, encrypted again in the job queue, redacted from run output and masked in stored run configuration |
 
 Encryption at rest applies to these secrets. Run results, logs and report files are protected by tenant isolation and access control, not by application-level encryption.
+
+---
+
+## Removing source context saved before redaction
+
+For operators of an Agnox deployment. Diagnoses saved before source context was redacted hold their copy of the code unredacted in the database until they expire, at most 30 days after they were generated. Every read redacts them. To remove the stored copies sooner, use `apps/producer-service/scripts/clean-rca-source-context.ts`:
+
+```bash
+# Counts only, changes nothing
+AGNOX_MAINTENANCE_MONGO_URI="<connection string>" npx tsx apps/producer-service/scripts/clean-rca-source-context.ts
+
+# One organization first, then all of them
+AGNOX_MAINTENANCE_MONGO_URI="<connection string>" npx tsx apps/producer-service/scripts/clean-rca-source-context.ts --apply --org <organizationId>
+AGNOX_MAINTENANCE_MONGO_URI="<connection string>" npx tsx apps/producer-service/scripts/clean-rca-source-context.ts --apply
+```
+
+- **What it changes:** it removes `sourceContext` from entries of `ai_failure_analyses` that an older version wrote. The diagnoses, their counters and their expiry stay. It touches no other collection.
+- **What it prints:** counts of entries and organizations. Never text, names, ids or the connection string.
+- **Which database:** only the one in `AGNOX_MAINTENANCE_MONGO_URI`. It doesn't read `.env` or `PLATFORM_MONGO_URI`.
+- **Before you run it:** deploy the current version on every instance first, because an older one keeps writing entries without the marker. Then do a dry run and compare its count with what you expect. Use a database user limited to this collection when you can.
+- **While it runs:** it is one update on a small collection, safe to repeat and to stop at any point. The service can stay up.
+- **Rollback:** the removed text can't be restored, except from a database backup. Nothing depends on it: affected answers return `sourceContext: null`, and **Re-analyze** writes it again, redacted, for one AI call.
+- **What it doesn't cover:** database backups taken before, which follow your backup retention, and the GitHub response cache in Redis, which expires within 24 hours.
+- **If a secret was in that code, rotate it.** Removing the copy doesn't make an exposed secret safe.
 
 ---
 
