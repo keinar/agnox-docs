@@ -91,7 +91,7 @@ Once a diagnosis exists, the button changes to **Re-analyze**. Re-analyze skips 
 
 Use it after connecting GitHub, after pushing a fix, or whenever a diagnosis seems out of date. The first **Ask AI** on a failure still uses the cache.
 
-API: `POST /api/executions/:executionId/tests/:testName/analyze` with `{ "forceRefresh": true }`. The older `refresh: true` still works as an alias.
+API: `POST /api/executions/:executionId/analyze` with `{ "testName": "<full test title, exactly as stored>", "forceRefresh": true }`. The older `refresh: true` still works as an alias. The legacy form `POST /api/executions/:executionId/tests/:testName/analyze` (URL-encoded title in the path) still works for titles up to 512 characters; longer titles are refused with `414 URI Too Long`, so send the title in the body. **Suggest locator fix** works the same way: `POST /api/executions/:executionId/locator-suggestions` with `{ "testName": "…", "refresh": true }` (legacy: `POST /api/executions/:executionId/tests/:testName/locator-suggestions`).
 
 ---
 
