@@ -444,13 +444,16 @@ Latest administrative actions of the organization, newest first.
   "success": true,
   "data": {
     "entries": [
-      { "id": "…", "action": "org.features_updated", "userId": "…", "userEmail": null, "targetType": "organization", "targetId": "…", "details": {}, "ip": "203.0.113.7", "timestamp": "2026-12-01T09:00:00.000Z" }
+      { "id": "…", "action": "org.features_updated", "userId": "…", "userEmail": null, "actorType": "user", "actorLabel": null, "targetType": "organization", "targetId": "…", "details": {}, "ip": "203.0.113.7", "timestamp": "2026-12-01T09:00:00.000Z" },
+      { "id": "…", "action": "GITHUB_APP_REPOS_CHANGED", "userId": null, "userEmail": null, "actorType": "webhook", "actorLabel": "GitHub App Webhook", "targetType": "integration", "targetId": "github-app", "details": { "installationId": 4242, "repositorySelection": "selected", "repositoriesAdded": ["acme/api"], "repositoriesRemoved": ["acme/legacy"] }, "ip": null, "timestamp": "2026-12-01T08:00:00.000Z" }
     ],
     "limit": 50,
     "offset": 0
   }
 }
 ```
+
+`actorType` is `user`, `webhook` or `system`. Entries made by an external system have no `userId` or `userEmail`; `actorLabel` names the actor instead. Changes made to the GitHub App installation on GitHub are recorded as `GITHUB_APP_REPOS_CHANGED` (with `repositoriesAdded`, `repositoriesRemoved` and `repositorySelection`; at most 100 names per list, with `repositoriesAddedCount` / `repositoriesRemovedCount` when longer), `GITHUB_APP_SUSPENDED`, `GITHUB_APP_UNSUSPENDED` and `GITHUB_APP_UNINSTALLED_EXTERNALLY`.
 
 ---
 

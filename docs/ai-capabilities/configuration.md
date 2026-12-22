@@ -64,9 +64,21 @@ AI features use **your own provider API key (Bring Your Own Key)**. Settings →
    - **Deep reasoning** — automation planning, multi-failure correlation
 
    Your key unlocks **every tier of its provider, including Deep reasoning, on every plan**. The model list shows the models currently supported for your provider.
+   - A model saved earlier that is now a previous generation, retired by its provider, or no longer offered stays selected with a **Legacy** badge. For a retired model, a note says which current model its calls run on. Pick a current model to replace it; Legacy models are not offered for new selections.
+   - Only the listed models can be chosen: custom or fine-tuned model IDs are not supported.
 4. To rotate a key, paste a new one; to remove it, click **Remove**. Removing the key of the active provider disables AI features again.
 
 When no key is configured, AI endpoints answer **`403`** with `{ success: false, code: "AI_NOT_CONFIGURED" }`, and **Smart PR Routing** simply runs all tests without calling a model. Read-only AI views (report history, failure cluster counts, chat history) stay available.
+
+### Recommended models (December 2026)
+
+| Provider | Fast | Balanced | Deep reasoning | Also offered |
+|----------|------|----------|----------------|--------------|
+| Google Gemini | Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`) | Gemini 3.8 Flash (`gemini-3.8-flash`) | Gemini 4 Carbon (`gemini-4-carbon`) | Gemini 4 Neon, Gemini 3.1 Pro (Preview) |
+| OpenAI | GPT-6 Luna (`gpt-6-luna`) | GPT-6.2 Sol (`gpt-6.2-sol`) | GPT-6.3 Astra (`gpt-6.3-astra`) | GPT-6.1 Terra |
+| Anthropic | Claude Haiku 5.5 (`claude-haiku-5-5`) | Claude Sonnet 5.6 (`claude-sonnet-5-6`) | Claude Opus 5.6 (`claude-opus-5-6`) | Claude Fable 5.2 |
+
+Previous-generation models (Claude Sonnet 5.5, Opus 5.5, Sonnet 4.6 and Haiku 4.5; GPT-6.1 Sol and GPT-6 Astra) are still served for organizations that saved them, shown as **Legacy**. Retired models keep working for organizations that saved them: calls go to the replacement (Gemini 4 Argon → Gemini 4 Carbon, Gemini 2.5 Flash → Gemini 3.5 Flash-Lite, Gemini 2.5 Pro → Gemini 3.8 Flash, GPT-4o and GPT-4o Mini → GPT-6 Luna).
 
 ### BYOK Provider Reference
 

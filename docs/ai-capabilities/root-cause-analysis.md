@@ -73,7 +73,7 @@ Runs from GitLab, Azure DevOps or Bitbucket, and hosted runs started manually or
 
 ### Separate application repository
 
-Set **App Repo** in the project run settings. Grant the existing GitHub integration read access to that repository. On GitHub CI runs, send the full 40-character commit SHA of the deployed application as reporter metadata, for example `metadata: { applicationRevision: process.env.DEPLOYED_SHA }`. Use the actual deployed revision. The test runner SHA may belong to a different repository.
+Set **App Repo** in the project run settings. Agnox reads it with the organization's **GitHub App** (**Settings → Connectors → GitHub App**) when the App is installed on the repository's owner and that repository is selected: a short-lived token limited to that repository with **Contents: Read**. Otherwise, or when the App cannot read it, Agnox uses the saved GitHub token, and back again when that token is missing or expired. On GitHub CI runs, send the full 40-character commit SHA of the deployed application as reporter metadata, for example `metadata: { applicationRevision: process.env.DEPLOYED_SHA }`. Use the actual deployed revision. The test runner SHA may belong to a different repository.
 
 Agnox compares the pinned application revision to the most recent matching pass in the history window when both have distinct revisions. If the earlier revision is missing, a single commit patch supplies a lead only. A comparison can span multiple commits. Neither proves that a change was approved. A matching revision skips the application lookup. Without a configured repository, a valid revision and read access, the model works with the remaining evidence. External links never select the repository.
 
