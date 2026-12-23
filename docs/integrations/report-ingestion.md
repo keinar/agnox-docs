@@ -51,7 +51,7 @@ The format is detected from the files. Pass `--format junit` or `--format allure
 | `--ci <provider>` | `github`, `gitlab`, `azure`, `bitbucket` or `jenkins` |
 | `--no-ci-detect` | Don't read Git details from the CI platform's variables |
 | `--tool <name>` | Tool that produced the report, shown with the run (e.g. `maestro`, `pytest`, `selenium`) |
-| `--env <env>` | `development`, `qa`, `staging` or `production` (default). Default `AGNOX_ENVIRONMENT` when set |
+| `--env <environment>` | Name of the [environment](../core-features/environments), e.g. `qa`. Default `AGNOX_ENVIRONMENT`, else `production` |
 | `--group <name>` | Run group for the Dashboard's **Grouped** view. Default `AGNOX_GROUP_NAME`, else in GitHub Actions `<workflow name> #<run number>`, so every job of one pipeline (for example an Android and an iOS job) is grouped together. Not set automatically with `--local` or `--no-ci-detect`; `--group ""` turns it off. |
 | `--metadata-file <path>` | JSON object of run context stored with the run, e.g. a deployment manifest. Default `AGNOX_METADATA_JSON`. At most 3 levels of nesting and 16 KB: deeper values and the largest top-level keys are dropped, never refused. A file that cannot be read or is not a JSON object stops the command before the upload. |
 | `--redact-pii` | Also redact personal data (emails, phone numbers, card numbers, national IDs) from the run. Default `AGNOX_REDACT_PII`. Test names are not changed, including the Allure parameter values Allure adds to them. See [Security & Data Storage](../getting-started/security-and-data-storage.md#personal-data). |

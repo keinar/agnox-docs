@@ -11,7 +11,7 @@ description: The Stability page's pass-rate timeline and commit markers, on-dema
 
 The **Stability** page shows how healthy your suite is over time: which tests are flaky, which are quarantined, and which have started failing outright. Open it from **Stability** in the sidebar. It needs no AI; the `flakinessDetective` feature only adds the AI analysis.
 
-Every result is linked to its test case by a **stable test key** (spec file path + test title path). Hosted runs and the Playwright reporter use the same key, and health is tracked **per project**. Local runs (`source: "local"`) never count toward stability, flakiness or quarantine.
+Every result is linked to its test case by a **stable test key** (spec file path + test title path). Hosted runs and the Playwright reporter use the same key, and health is tracked **per project and [environment](./environments)**: a flaky `qa` never changes the grade or quarantine of `production`. Local runs (`source: "local"`) never count toward stability, flakiness or quarantine.
 
 ---
 
@@ -116,7 +116,7 @@ After each run, Agnox looks at the test's **last 10 runs** (retries collapsed in
 | **Oscillation** | At least **3** flips between pass and fail on [comparable runs](#what-each-measurement-means), with at least **2** failures | `auto_flaky_oscillation` |
 | **Passes on retry** | At least **2** runs passed only after a retry | `auto_flaky_retry` |
 
-Example: `PASS → FAIL → PASS → FAIL` is quarantined, unless each result came from another environment or another known [application revision](../ai-capabilities/root-cause-analysis.md#separate-application-repository). A low stability grade never quarantines a test.
+Only runs of the same [environment](./environments) are compared, and the test is quarantined in that environment only. Example: `PASS → FAIL → PASS → FAIL` is quarantined, unless each result came from another known [application revision](../ai-capabilities/root-cause-analysis.md#separate-application-repository). A low stability grade never quarantines a test.
 
 If the failures all happened on a single feature branch while the project's [base branches](#base-branches) (and scheduled runs) stayed green, the test is treated as a probable pull request regression and is not quarantined.
 
@@ -127,6 +127,10 @@ A **consistent failure streak** means **3 or more** most recent runs failed with
 - is marked **Likely regression** in the **Flaky & Failing** list;
 - is **never auto-quarantined**, even if it was flaky before;
 - **keeps failing the Quality Gate** until it is fixed, or until someone quarantines it on purpose. Quarantining it through the Public API or MCP answers with a warning.
+
+### Where a manual quarantine applies
+
+From a run, the run's environment is preselected, with **All environments** as an option. From Test Cases, or from this page with **All environments** selected, you choose the environment first. **All environments** covers every environment the project has now; one that reports for the first time later starts clean.
 
 ### Protected tags
 
@@ -142,6 +146,7 @@ With **Auto-release stabilized tests** turned on (**Settings → Run Settings**,
 
 - Set the number in **Consecutive passes to release**: default **3**, range **1–20**.
 - **Only passes on the first attempt count:** a failure, or a pass that needed a retry, resets the count.
+- **Only passes in the same environment count:** clean runs in `qa` never release a quarantine in `staging`.
 - **Manual quarantines are never released automatically.** A person decides when the fix is in.
 
 With auto-release off, the count is still tracked, and the test shows **Ready to Restore** once it reaches the threshold so you can restore it in one click.

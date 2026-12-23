@@ -43,7 +43,7 @@ Every message is a Block Kit message with:
 |------|---------|
 | **Header** | Status and the run's title: its run name, else its run group, else its test folder |
 | **Status** | `PASSED`, `FAILED`, `ERROR` or `UNSTABLE` |
-| **Environment** | The run's environment (`development`, `qa`, `staging`, `production`) |
+| **Environment** | The run's [environment](../core-features/environments) |
 | **Results** | `passed · failed · skipped` counts, plus quarantined failures when there are any |
 | **Source** | Agnox Hosted or External CI (reporter and report-upload runs) |
 | **Run / Group / Duration** | Shown when the run has them |
@@ -71,6 +71,8 @@ The digest is deterministic and uses no AI tokens. Long lists are cut to fit Sla
 ### Which runs are a pipeline run
 
 A pipeline run is every job that recorded the same CI run id (`GITHUB_RUN_ID` in GitHub Actions; see [CI run identity](./playwright-reporter.md#ci-run-identity) for other CIs). `@agnox/playwright-reporter` and `agnox report upload` record it on every job and shard automatically, so the Workflow runs webhook and `agnox digest` find the jobs even with a custom `AGNOX_GROUP_NAME` or `--group`. Runs recorded by older reporters, without a run id, are found by their run group `<workflow> #<run number>`, for example `Nightly #42`.
+
+A digest covers one [environment](../core-features/environments): the one asked for, else the one of the pipeline run's newest run. When one pipeline tests several environments, send one digest for each, for example `agnox digest --env qa` and `agnox digest --env universe`; they are not duplicates.
 
 The previous run of the same workflow is the newest earlier run with the same CI workflow name (`GITHUB_WORKFLOW`), else the newest earlier group with the same name before `#`.
 

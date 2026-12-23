@@ -33,7 +33,7 @@ The thresholds come from the project's [policy](#policy), set in **Settings → 
 
 - **Only CI and hosted runs count.** [Local runs](../core-features/executions.md) from a developer machine (`source: "local"`) never influence a release decision. Sample (demo) runs and deleted runs are left out too.
 - **Only finished runs count:** `PASSED`, `FAILED`, `UNSTABLE` and `ERROR`.
-- **Optional filters:** `branch`, `commit` (a full SHA, or a prefix of at least 4 hex characters), `environment` (`development`, `qa`, `staging`, `production`) and `groupName`.
+- **Optional filters:** `branch`, `commit` (a full SHA, or a prefix of at least 4 hex characters), [`environment`](../core-features/environments) and `groupName`.
 
 The gate then picks the release candidate:
 
@@ -42,6 +42,8 @@ The gate then picks the release candidate:
    - when it belongs to a [run group](../integrations/report-ingestion.md), **the whole group** is evaluated. This covers every tool and shard of one CI workflow run: Playwright, Maestro, Pytest and so on.
    - otherwise, when it carries a commit, **every run of that commit** is evaluated;
    - otherwise the anchor run alone is evaluated.
+
+**One environment is judged at a time.** Without `environment`, it is the one of the newest matching run, and the answer names it (`scope.resolvedEnvironment`). Quarantines, regressions and the pass rate are those of that environment. When a pipeline tests several environments, check each one: `agnox gate check --env qa`, then `--env universe`.
 
 Each test counts **once, with its latest outcome** across the evaluated runs. A re-run of a failed job in the same workflow run, which lands in the same group, therefore replaces the earlier failure. A test that ran in several browsers (Playwright projects) counts as failed when its latest outcome in **any** of them is a failure. Every shard of a sharded suite counts, and a missing shard fails the [`shard_completeness`](#checks) check.
 
@@ -115,7 +117,7 @@ The **Release readiness** card sits under the KPI cards on the **Executions** pa
 
 ```bash
 npx -y @agnox/mcp-server@latest gate check [--project <id>] [--branch <name>] [--commit <sha>] \
-  [--env <development|qa|staging|production>] [--group <name>] [--fail-on-review] [--format text|json|markdown]
+  [--env <environment>] [--group <name>] [--fail-on-review] [--format text|json|markdown]
 ```
 
 | Exit code | When |
@@ -193,7 +195,7 @@ curl -s -H "x-api-key: $AGNOX_API_KEY" \
     "verdict": "BLOCKED",
     "summary": "Blocked: 1 test failed outside quarantine; Effective pass rate 97.5% (39 of 40) is below the 100% minimum.",
     "evaluatedAt": "2026-12-02T10:00:00.000Z",
-    "scope": { "branch": null, "commit": null, "environment": "staging", "groupName": null, "resolvedBy": "group", "resolvedGroupName": "E2E #42", "resolvedCommit": null },
+    "scope": { "branch": null, "commit": null, "environment": "staging", "resolvedEnvironment": "staging", "groupName": null, "resolvedBy": "group", "resolvedGroupName": "E2E #42", "resolvedCommit": null },
     "policy": { "maxRunAgeHours": 24, "minPassRate": 100, "…": "…" },
     "checks": [
       { "id": "unquarantined_failures", "name": "No unquarantined failures", "status": "fail", "summary": "1 test failed outside quarantine.",
@@ -209,7 +211,7 @@ curl -s -H "x-api-key: $AGNOX_API_KEY" \
 }
 ```
 
-`resolvedBy` tells how the runs were chosen: `group`, `commit`, `latest` (one run), or `none` (no run matched). `blockingFailures` and `quarantinedFailures` list up to 50 entries; the `…Omitted` counts give the rest.
+`resolvedEnvironment` is the environment that was judged (`null` when no run matched). `resolvedBy` tells how the runs were chosen: `group`, `commit`, `latest` (one run), or `none` (no run matched). `blockingFailures` and `quarantinedFailures` list up to 50 entries; the `…Omitted` counts give the rest.
 
 Change the policy with `PATCH`. Send only the fields to change; `null` returns a field to its default:
 

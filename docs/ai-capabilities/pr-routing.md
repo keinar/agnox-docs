@@ -269,13 +269,13 @@ By default every branch can start a Smart PR run. To limit it, list the branches
 
 ## Environment Pinning (`?env=`)
 
-Append `?env=prod|staging|dev` to the webhook URL to pin the target environment:
+Append `?env=<name>` to the webhook URL to pin the target [environment](../core-features/environments): `prod`, `staging`, `dev`, or any other environment of the project that has a base URL:
 
 ```
 https://api.agnox.dev/api/webhooks/ci/pr?token=<orgId>&env=staging
 ```
 
-When provided, the execution uses the matching target URL from your Run Settings. If the parameter is omitted or the specified URL is not configured, the system falls back to the legacy auto-detection chain (staging → dev → prod).
+The run tests that environment's base URL from your Run Settings and is recorded under it. Without the parameter, the project's default environment is used when it has a URL, then staging → dev → prod. `prod`, `staging` and `dev` fall back the same way when they have no URL; any other environment without one is refused with `422 ENVIRONMENT_URL_MISSING`.
 
 ---
 

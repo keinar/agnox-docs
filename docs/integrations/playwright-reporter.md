@@ -50,7 +50,7 @@ export default defineConfig({
       // apiKey and projectId default to AGNOX_API_KEY and AGNOX_PROJECT_ID
       apiKey:    process.env.AGNOX_API_KEY,
       projectId: process.env.AGNOX_PROJECT_ID,
-      // environment: 'qa',               // 'development' | 'qa' | 'staging' | 'production'
+      // environment: 'qa',               // any environment name, e.g. 'staging' or 'universe'
       // groupName: 'Nightly regression', // run group (automatic in GitHub Actions)
       // runName: 'nightly suite',        // label shown in the Dashboard
       // uploadArtifacts: 'failed-only',  // 'failed-only' (default) | 'all' | 'none'
@@ -75,7 +75,7 @@ export default defineConfig({
 | `softFailQuarantined` | boolean | No | `AGNOX_SOFT_FAIL_QUARANTINED`, else `true` | Exit CI green when every failed test is actively quarantined and Agnox marked the run passed. See [Quarantine soft-fail](#quarantine-soft-fail). |
 | `baseUrl` | string | No | `https://api.agnox.dev` | The Agnox API URL. **Not** your application's URL — leave it unset. |
 | `runName` | string | No | In GitHub Actions: the job id (`GITHUB_JOB`), plus ` <current>/<total>` when sharded, e.g. `e2e 2/3` | Label for the run, shown in place of its raw id in the dashboard (also the Test Cycle name when `createCycle` is on). An empty string turns the GitHub Actions default off. |
-| `environment` | `'development' \| 'qa' \| 'staging' \| 'production'` | No | `AGNOX_ENVIRONMENT`, else `'production'` | Environment recorded on the run. An unknown `AGNOX_ENVIRONMENT` value prints a warning and is reported as `production`. |
+| `environment` | `string` | No | `AGNOX_ENVIRONMENT`, else `'production'` | [Environment](../core-features/environments) recorded on the run: 1–32 letters, digits, `-` or `_`; upper case is lowered. With an invalid name the reporter prints an error and doesn't report the run; your tests still run. |
 | `groupName` | string | No | `AGNOX_GROUP_NAME`, else the GitHub Actions workflow run | Run group for the Dashboard's **Grouped** view. See [Run groups](#run-groups). `''` turns grouping off. |
 | `uploadArtifacts` | `'failed-only' \| 'all' \| 'none'` | No | `'failed-only'` | Which tests' screenshots, videos and traces are uploaded. See [Artifacts](#artifacts-screenshots-videos-traces). |
 | `createCycle` | boolean | No | `false` | Also create a Test Cycle for this run. |
@@ -190,7 +190,7 @@ From 2.9.0 the reporter also records the CI pipeline run on every job, next to t
 | Bitbucket Pipelines | `BITBUCKET_PIPELINE_UUID` | — | — |
 | CircleCI | `CIRCLE_WORKFLOW_ID` | — | — |
 
-> **Server compatibility:** reporter 2.7.0 sends `groupName` and accepts `environment: 'qa'`. An Agnox server that does not know `groupName` still records the run, ungrouped (the reporter retries without it). Self-hosted servers must be upgraded before a run can use `qa`.
+> **Server compatibility:** reporter 2.7.0 sends `groupName` and accepts `environment: 'qa'`. An Agnox server that does not know `groupName` still records the run, ungrouped (the reporter retries without it). Self-hosted servers must be upgraded before a run can use `qa`, and to a version with [custom environments](../core-features/environments) before it can use any name other than `development`, `qa`, `staging` and `production`.
 
 ### Run and test metadata
 
@@ -265,7 +265,7 @@ jobs:
         env:
           AGNOX_API_KEY:    ${{ secrets.AGNOX_API_KEY }}
           AGNOX_PROJECT_ID: ${{ secrets.AGNOX_PROJECT_ID }}
-          AGNOX_ENVIRONMENT: qa   # optional: development, qa, staging or production (default)
+          AGNOX_ENVIRONMENT: qa   # optional: any environment name (default production)
         run: npx playwright test
 ```
 

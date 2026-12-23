@@ -116,8 +116,8 @@ curl -sS --fail-with-body -X POST https://api.agnox.dev/api/ci/trigger \
 | `command` | string | Yes | Test command, e.g. `npx playwright test` |
 | `folder` | string | No | Test folder passed to `entrypoint.sh` (default `all`) |
 | `config` | object | Yes | Run configuration |
-| `config.environment` | string | Yes | `development`, `qa`, `staging` or `production` |
-| `config.baseUrl` | string | No | Target URL injected as `BASE_URL` (must be a valid URL). Omitted: the project's **Run Settings** URL for `config.environment` is used (`development` → Dev, `staging` → Staging, `production` → Production). There is no fallback to another environment's URL, and `qa` has no Run Settings URL, so such a run gets no `BASE_URL` |
+| `config.environment` | string | Yes | Name of the [environment](../core-features/environments), e.g. `staging`, `qa` or `universe`. An invalid name answers `400` |
+| `config.baseUrl` | string | No | Target URL injected as `BASE_URL` (must be a valid URL). Omitted: the base URL of `config.environment` in **Run Settings** is used. There is no fallback to another environment's URL: without one, the run gets no `BASE_URL` |
 | `config.envVars` | object | No | Extra environment variables for this run (string values) |
 | `ciContext` | object | Yes | Where the run comes from |
 | `ciContext.source` | string | Yes | `github`, `gitlab`, `azure`, `jenkins` or `webhook` (use `webhook` for any other CI, e.g. Bitbucket) |
@@ -267,7 +267,7 @@ In GitHub, go to the repository (or organization) **Settings → Webhooks → Ad
 |-----------|----------|-------------|
 | `token` | Yes | Your organization ID (identifies the organization — it is **not** a credential) |
 | `projectId` | No | Project of the runs. Default: the project whose runs carry the run id or the group, else the organization's first project. A project of another organization answers `404` |
-| `env` | No | Only runs of this environment |
+| `env` | No | Only runs of this environment. Omitted: the environment of the pipeline run's newest run. A pipeline that tests several environments needs one webhook, or one `agnox digest --env`, for each |
 
 ### Authentication
 

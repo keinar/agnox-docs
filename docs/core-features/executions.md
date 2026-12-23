@@ -16,7 +16,7 @@ The execution engine is the heart of Agnox. This guide covers triggering test ru
 
 1. Click **Run Test** (top right of the dashboard).
 2. Select your **Project** — settings are pre-filled from Run Settings.
-3. Select the **Environment**: one of the target URLs in **Settings → Run Settings** (Development / Staging / Production). Runs can also be recorded as **QA**: from the [Playwright reporter](../integrations/playwright-reporter) or [`agnox report upload`](../integrations/report-ingestion) (`AGNOX_ENVIRONMENT=qa` or `--env qa`), from a [schedule](./scheduling), or from `agnox trigger --env qa --base-url <url>`.
+3. Select the **[Environment](./environments)**. The project's default is preselected, and its base URL is filled in. **Other environment…** takes any other name. Runs from your CI name their own: `AGNOX_ENVIRONMENT=qa`, or `--env qa`.
 4. *(Optional)* Override the folder path.
 5. *(Optional)* Enter a **Group Name** — use the smart combobox to select an existing group (appends to it) or type a new name to create one.
 6. Click **Start Execution**.
@@ -106,7 +106,7 @@ Use the **View** toggle (top-right of the execution list) to switch modes:
 - **Flat View** — all executions in reverse-chronological order; best for reviewing recent activity
 - **Grouped View** — executions aggregated by `groupName`; each group shows a pass/fail summary badge and the timestamp of the most recent run; click a group header to expand or collapse
 
-Both views support the full filter bar (status, environment, date range, **Search groups**) and pagination. The environment filter offers **All envs**, **Dev**, **QA**, **Staging** and **Prod**.
+Both views support the full filter bar (status, environment, date range, **Search groups**) and pagination. The environment filter offers the project's [environments](./environments), and also applies to the KPI cards.
 
 Runs from your own CI get a group too: the [Playwright reporter](../integrations/playwright-reporter.md#run-groups) and [`agnox report upload`](../integrations/report-ingestion.md) take a `groupName` / `--group` (or `AGNOX_GROUP_NAME`), and in GitHub Actions they default to `<workflow name> #<run number>`, so every job and shard of one workflow run is grouped together.
 

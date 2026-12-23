@@ -97,7 +97,7 @@ Over the limit, the API answers `429` with a body such as:
 | Method | Path | Description |
 |---|---|---|
 | GET | `/api/v1/projects` | Projects: `id`, `name`, `slug` |
-| GET | `/api/v1/executions` | Runs, newest first, each with its `runName` and `groupName`. Filters: `projectId`, `status` (comma-separated), `groupName` |
+| GET | `/api/v1/executions` | Runs, newest first, each with its `runName`, `groupName` and `environment`. Filters: `projectId`, `status` (comma-separated), `groupName`, `environment` |
 | POST | `/api/v1/executions` | Trigger a run. Same body as `POST /api/ci/trigger`. `201 { taskId, cycleId? }` |
 | POST | `/api/v1/smart-pr` | [Smart PR](../ai-capabilities/pr-routing.md) for a list of changed files, with the API key (no webhook secret): the AI selects the tests and the run is queued, or previewed with `dryRun`. Developer or Admin key. See [Smart PR](#smart-pr) |
 | POST | `/api/v1/digest` | Send (or preview with `dryRun`) the [Pipeline Digest](../integrations/slack.md#pipeline-digest) of a run group to Slack and/or the Generic Webhook: one message for a whole CI pipeline run. No AI tokens. Developer or Admin key. See [Pipeline Digest](#pipeline-digest) |
@@ -108,9 +108,9 @@ Over the limit, the API answers `429` with a body such as:
 | PATCH | `/api/v1/executions/{taskId}/investigations/{investigationId}` | Change the status, root cause, confidence, evidence or links of a recorded investigation. Developer or Admin |
 | GET | `/api/v1/executions/{taskId}/investigations` | Investigations recorded for a run, newest first. `testKey` |
 | GET | `/api/v1/executions/{taskId}/results` | Every test result of a run (passed, failed, skipped, flaky…), paged, with counts by status. `status` (comma-separated), `limit` (default 100, at most 500), `offset` or `page`. See [Results](#results) |
-| GET | `/api/v1/test-cases` | Test cases of a project. `projectId` (required), `folderPath`, `tags`, `quarantined` |
+| GET | `/api/v1/test-cases` | Test cases of a project. `projectId` (required), `folderPath`, `tags`, `quarantined`, `environment` (its state there; without it, a summary over all environments) |
 | GET | `/api/v1/test-cases/{id}` | One test case with steps. `id` is an id or a tcId such as `AG-TC-12` |
-| POST | `/api/v1/test-cases/quarantine` | Quarantine or release a test, by `testCaseId` or by `projectId` + `testKey` |
+| POST | `/api/v1/test-cases/quarantine` | Quarantine or release a test, by `testCaseId` or by `projectId` + `testKey`. **Where** is required to quarantine: `environment`, `executionId` (that run's environment) or `allEnvironments: true`. A release without one applies everywhere |
 | POST | `/api/v1/test-cases/sync` | Register automated tests from code as test cases |
 | GET | `/api/v1/automation-planner/candidates` | Manual test cases ranked for automation. `projectId` (required), `folder`, `minPriority`, `includeExcluded`, `limit`, `offset` |
 | POST | `/api/v1/automation-planner/brief` | Steps, history and naming rule to automate manual test cases |
@@ -118,16 +118,18 @@ Over the limit, the API answers `429` with a body such as:
 | POST | `/api/v1/test-cases/import` | Import test cases from a file (see [Import and export](./import-export.md)) |
 | GET | `/api/v1/test-cycles` | Test cycles, newest first. Filter: `projectId` |
 | GET | `/api/v1/test-cycles/{id}` | One cycle with its items |
-| GET | `/api/v1/failure-clusters` | Most frequent failure signatures. `projectId`, `days` (1–30), `limit`. Needs Root Cause Analysis |
-| GET | `/api/v1/quality/unstable-tests` | Tests that need attention: quarantined, scored D or F, or suspected regressions, with their Safe Auto-Quarantine metadata. `projectId` (required) |
-| GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, failing line, stack snippet, last step, report URL, the run it came from (`taskId`, `runName`, `groupName`) and stability context. `projectId` (required); one of `testId`, `testKey`, `testTitle` (alias `testName`) or `specFile`; `executionId` (alias `taskId`), `groupName`. Without a run id, the newest of the last 30 FAILED/UNSTABLE runs holding the test is used, so a failure in an earlier shard is found |
+| GET | `/api/v1/failure-clusters` | Most frequent failure signatures. `projectId`, `environment`, `days` (1–30), `limit`. Needs Root Cause Analysis |
+| GET | `/api/v1/quality/unstable-tests` | Tests that need attention: quarantined, scored D or F, or suspected regressions, with their Safe Auto-Quarantine metadata. `projectId` (required), `environment` |
+| GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, failing line, stack snippet, last step, report URL, the run it came from (`taskId`, `runName`, `groupName`) and stability context. `projectId` (required); one of `testId`, `testKey`, `testTitle` (alias `testName`) or `specFile`; `executionId` (alias `taskId`), `groupName`, `environment`. The stability context is that of the run's own environment. Without a run id, the newest of the last 30 FAILED/UNSTABLE runs holding the test is used, so a failure in an earlier shard is found |
 | GET | `/api/v1/quality/failure-evidence` | The facts about one failed test for an independent investigation: error, requirement, comparable runs, related failures and ranked code changes, in at most about 2,500 tokens. No AI and no conclusion. `projectId`, `executionId` (alias `taskId`) and `testId` (all required). See [Failure Evidence](./failure-evidence.md) |
 | POST | `/api/v1/executions/{taskId}/analysis` | Root cause analysis of one failed test: diagnosis, classification with evidence, `diagnosis`, `contextUsed`, `sourceContext`, `performance`. Body: `testId` or `testTitle`, `forceRefresh`. Needs Root Cause Analysis and your organization's AI key; Developer or Admin key |
-| GET | `/api/v1/quality/stability-timeline` | Daily pass rate with the GitHub commits of the same window. `projectId` (required), `days` (`7`, `14` or `30`, default 14) |
+| GET | `/api/v1/quality/stability-timeline` | Daily pass rate with the GitHub commits of the same window. `projectId` (required), `environment`, `days` (`7`, `14` or `30`, default 14) |
 | GET | `/api/v1/projects/{projectId}/release-readiness` | [Release Readiness Gate](../guides/release-readiness-gate.md) verdict (`READY`, `REVIEW_REQUIRED`, `BLOCKED`) with its checks, evaluated runs and blocking failures. `branch`, `commit`, `environment`, `groupName` |
 | GET | `/api/v1/projects/{projectId}/release-readiness/policy` | The project's release gate policy, its defaults and the customized fields |
 | PATCH | `/api/v1/projects/{projectId}/release-readiness/policy` | Change the release gate policy; `null` resets a field. Developer or Admin key |
-| GET | `/api/v1/quality/area-history` | Quality history of a spec file, folder or keyword. `projectId` and `pathOrPattern` (required), `days` (1–30, default 30) |
+| GET | `/api/v1/quality/area-history` | Quality history of a spec file, folder or keyword. `projectId` and `pathOrPattern` (required), `environment`, `days` (1–30, default 30) |
+
+`environment` filters take any [environment](../core-features/environments) name; an invalid one answers `400`.
 
 ### Smart PR
 
@@ -137,7 +139,7 @@ Over the limit, the API answers `429` with a body such as:
 |---|---|
 | `changedFiles` | **Required.** Paths relative to the repository root. Paths are trimmed and deduplicated, and the first 500 are used. At least one is needed, and each can be at most 1,024 characters |
 | `projectId` | Project whose run settings and test manifest to use. Default: the organization's first project |
-| `env` | Target URL: `prod`, `staging` or `dev` (`production` and `development` are accepted too). Default: staging, else dev, else prod |
+| `env` | [Environment](../core-features/environments) to test: `prod`, `staging`, `dev` or any other one with a base URL. Default: the project's default environment, else staging, else dev, else prod |
 | `groupName` | Run group. Default `Smart-PR-Run` |
 | `branch` | Branch of the change. It is checked against the project's Smart PR branch filter; without `branch`, the filter does not apply |
 | `repository`, `commitSha` | Stored on the run as its CI context |
@@ -181,7 +183,7 @@ This is the digest the [Workflow runs webhook](./ci-and-webhooks.md#post-apiwebh
 | `runId` | CI run id of the pipeline run (`GITHUB_RUN_ID`, `CI_PIPELINE_ID`, `BUILD_BUILDID`…). The runs that recorded it are the pipeline run, whatever run group each job reported. Required without `groupName` |
 | `groupName` | Run group of the pipeline run, for runs recorded without a run id (older reporters). In GitHub Actions, the reporter names it `<workflow> #<run number>`. Required without `runId` |
 | `projectId` | Project of the pipeline run. Default: the project whose runs carry the run id or the group, else the organization's first project. A project of another organization answers `404` |
-| `environment` | Only runs of this environment |
+| `environment` | Only runs of this environment. Default: the environment of the pipeline run's newest run. A digest covers one environment |
 | `dryRun` | `true` returns the digest without posting it. This works without any channel configured and ignores the digest setting. Default `false` |
 | `runAttempt` | Pipeline run attempt (`GITHUB_RUN_ATTEMPT`; a numeric string is accepted). With it, a digest already sent for this attempt of the pipeline run (here or by the webhook, by run id or by group) is not sent again |
 
@@ -236,7 +238,7 @@ These are errors:
 | `format` | `junit`, `allure` or `auto` (default). `auto` refuses a mix of both formats (`AMBIGUOUS_FORMAT`) and unrecognised files (`UNKNOWN_FORMAT`) |
 | `tool` | Tool that produced the report, e.g. `maestro`, `pytest` |
 | `source` | `external-ci` (default) or `local` |
-| `environment` | `development`, `qa`, `staging` or `production` (default) |
+| `environment` | Name of the [environment](../core-features/environments), e.g. `qa`. Default `production`; an invalid name answers `400` |
 | `groupName` | Run group for the Dashboard's **Grouped** view, e.g. `"Mobile CI #42"`. Trimmed and cut to 128 characters; empty means no group |
 | `ciProvider`, `repository`, `branch`, `commitSha`, `prNumber`, `runUrl` | Git and CI details, as on the Ingest API |
 | `runName` | Name of the run, e.g. `"Android"`; shown as the run's label in the dashboard, matched by the release gate's required run names, and the name of a cycle from `createCycle`. `agnox report upload` defaults it to the GitHub Actions job (`GITHUB_JOB`) |

@@ -104,7 +104,7 @@ Every run delivery is a POST with this shape:
 | `status` | string | `PASSED`, `FAILED`, `ERROR` or `UNSTABLE` |
 | `title` | string | `runName`, else `groupName`, else the test folder |
 | `runName`, `groupName` | string \| null | Readable labels sent by the reporter, CLI or trigger |
-| `environment` | string \| null | `development`, `qa`, `staging` or `production` |
+| `environment` | string \| null | Name of the run's [environment](../core-features/environments) |
 | `source` | string | `agnox-hosted` or `external-ci` |
 | `projectId` | string \| null | Agnox project ID |
 | `summary` | object \| null | Counts from the run's test results; `failed` excludes quarantined failures, which are counted in `quarantined` |

@@ -235,7 +235,7 @@ export default defineConfig({
     ['list'],
     ['@agnox/playwright-reporter', {
       // apiKey and projectId default to AGNOX_API_KEY and AGNOX_PROJECT_ID
-      // environment: 'qa',          // optional: 'development' | 'qa' | 'staging' | 'production' (default AGNOX_ENVIRONMENT, else 'production')
+      // environment: 'qa',          // optional: any environment name (default AGNOX_ENVIRONMENT, else 'production')
       // runName: 'PR smoke tests',  // optional label in Dashboard
     }],
   ],

@@ -45,9 +45,10 @@ Filter state is reflected in the URL (`?search=login&status=COMPLETED`) so filte
 2. Select your **Project**.
 3. Click **Create Cycle** to open the Cycle Builder drawer.
 4. Enter a **Cycle Name**.
-5. Select **Manual Tests** from the suite-grouped checklist.
-6. *(Optional)* Enable **Include Automated Test Run** — requires Docker image and base URL to be configured in Settings → Run Settings.
-7. Click **Launch Cycle**.
+5. *(Optional)* Choose an **[Environment](./environments)**: automated results are then taken from runs of that environment only, and the automated run tests its base URL.
+6. Select **Manual Tests** from the suite-grouped checklist.
+7. *(Optional)* Enable **Include Automated Test Run** — requires Docker image and base URL to be configured in Settings → Run Settings.
+8. Click **Launch Cycle**.
 
 > When launched, **AUTOMATED items** are immediately queued for execution. **MANUAL items** remain `PENDING` until a QA engineer executes them.
 

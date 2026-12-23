@@ -188,7 +188,7 @@ agnox runs failures run-k3j2
 ### `agnox trigger`
 
 ```bash
-agnox trigger --image <img> --command <cmd> --env <development|qa|staging|production>
+agnox trigger --image <img> --command <cmd> --env <environment>
               [--project <id>] [--base-url <url>] [--folder <path>]
               [--wait] [--timeout <sec>] [--json]
 ```
@@ -199,7 +199,7 @@ Starts a run on Agnox's hosted runners.
 |---|---|
 | `--image <img>` | **Required.** Docker image that contains your tests |
 | `--command <cmd>` | **Required.** Command that runs them, for example `npx playwright test` |
-| `--env <env>` | **Required.** `development`, `qa`, `staging` or `production` |
+| `--env <environment>` | **Required.** Name of the [environment](../core-features/environments), e.g. `staging` or `qa` |
 | `--project <id>` | Project to run in (default `AGNOX_PROJECT_ID`) |
 | `--base-url <url>` | Base URL of the application under test |
 | `--folder <path>` | Test folder to run (default: all tests) |
@@ -217,7 +217,7 @@ agnox trigger --image ghcr.io/acme/e2e:latest \
 ### `agnox smart-pr`
 
 ```bash
-agnox smart-pr (--files <a,b,...> | --from-git [base]) [--project-id <id>] [--env <prod|staging|dev>]
+agnox smart-pr (--files <a,b,...> | --from-git [base]) [--project-id <id>] [--env <environment>]
                [--group <name>] [--branch <name>] [--repository <name>] [--commit-sha <sha>]
                [--dry-run] [--json]
 ```
@@ -229,7 +229,7 @@ Runs [Smart PR](../ai-capabilities/pr-routing.md) with your API key and calls [`
 | `--files <a,b,...>` | Comma-separated changed files, relative to the repository root |
 | `--from-git [base]` | Read the changed files from `git diff --name-only <base>...HEAD` (default base `origin/main`), with the current branch and the `HEAD` commit. Accepts `--from-git <base>` or `--from-git=<base>` |
 | `--project-id <id>` | Project whose run settings and tests to use (default `AGNOX_PROJECT_ID`, else the organization's first project). `--project` works too |
-| `--env <env>` | Target URL: `prod`, `staging` or `dev` (default staging, else dev, else prod) |
+| `--env <environment>` | [Environment](../core-features/environments) to test: `prod`, `staging`, `dev` or any other one with a base URL. Default: the project's default environment, else staging, else dev, else prod |
 | `--group <name>` | Run group (default `Smart-PR-Run`) |
 | `--branch <name>` | Branch of the change. It is checked against the project's Smart PR branch filter. With `--from-git`, the default is the current branch. A detached CI checkout uses the CI's branch variable (`GITHUB_HEAD_REF`, `CI_COMMIT_REF_NAME`…), or sends no branch |
 | `--repository <name>` | Repository, e.g. `acme/shop` (default `GITHUB_REPOSITORY` or `CI_PROJECT_PATH`) |
@@ -274,7 +274,7 @@ Run it as the last step of the pipeline, after every job has reported its result
 | `--run-id <id>` | CI run id of the pipeline run. Default: the run id of the CI platform the command runs in (see above), unless `--group` is given. `--run-id ""` sends none |
 | `--group <name>` | Run group of the pipeline run, used for runs recorded without a run id. Default `AGNOX_GROUP_NAME`, else in GitHub Actions `<workflow> #<run number>` (the group the reporter and `report upload` give the runs). An explicit `--group` may name another pipeline's run, so the CI run id is not added to it. One of `--run-id` and `--group` is required outside a detected CI run |
 | `--project-id <id>` | Project of the pipeline run. Default `AGNOX_PROJECT_ID`, else the project whose runs carry the run id or the group. `--project` works too |
-| `--env <environment>` | Only runs of this environment |
+| `--env <environment>` | Only runs of this environment. Default: the one of the pipeline run's newest run. A digest covers one environment, so a pipeline that tests several sends one for each |
 | `--dry-run` | Print the digest and send nothing. No Slack webhook or Generic Webhook is needed |
 | `--json` | Print the API answer as JSON |
 
@@ -320,7 +320,7 @@ agnox report upload <file|dir|archive.zip>... [--format junit|allure|auto] [--pr
                     [--flows-dir <path>] [--fail-on-failure] [--json]
 ```
 
-Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them. In GitHub Actions the run is grouped with the other jobs of the same workflow run (`--group`, else `AGNOX_GROUP_NAME`, overrides it), and `--env` (default `AGNOX_ENVIRONMENT`, else `production`) accepts `development`, `qa`, `staging` and `production`.
+Records the results of any test framework (Maestro, Pytest, Selenium, WebdriverIO, Jest, JUnit/TestNG and more) as one finished run, from the JUnit XML or Allure results it writes. Each path is a file, a directory (searched recursively) or a `.zip` archive. The format is detected unless you pass `--format`. Git details (branch, commit, repository, pull request, job link) are read from GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket Pipelines and Jenkins variables; flags override them. In GitHub Actions the run is grouped with the other jobs of the same workflow run (`--group`, else `AGNOX_GROUP_NAME`, overrides it), and `--env` (default `AGNOX_ENVIRONMENT`, else `production`) names the [environment](../core-features/environments). An invalid name stops the upload with exit code `1`.
 
 Upload each device or platform as its own run, so Android and iOS results are counted separately and still appear as one group:
 
@@ -377,7 +377,7 @@ agnox gate check --commit "$GITHUB_SHA" --fail-on-review --format markdown >> "$
 | Option | Description |
 |---|---|
 | `--project <id>` | Project (default `AGNOX_PROJECT_ID`) |
-| `--branch <name>`, `--commit <sha>`, `--env <environment>`, `--group <name>` | Scope: only runs of this branch, commit (SHA or a prefix of at least 4 characters), environment or run group. Without `--commit` or `--group`, the latest run's group (or commit) is evaluated |
+| `--branch <name>`, `--commit <sha>`, `--env <environment>`, `--group <name>` | Scope: only runs of this branch, commit (SHA or a prefix of at least 4 characters), environment or run group. Without `--commit` or `--group`, the latest run's group (or commit) is evaluated. Without `--env`, only the environment of the newest matching run is judged: pass it when the pipeline tests several |
 | `--fail-on-review` | Exit `1` on `REVIEW_REQUIRED` too |
 | `--format text\|json\|markdown` | `text` (default), the full API response as `json`, or a `markdown` summary table for `$GITHUB_STEP_SUMMARY` or a pull request comment |
 

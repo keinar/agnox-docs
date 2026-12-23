@@ -140,5 +140,5 @@ Clients are automatically joined to `org:<organizationId>` — events are broadc
 | **Test Cycles** | `/api/test-cycles` (`limit` / `offset`, `source=ci\|manual`, literal `search`; returns `total`) | — |
 | **AI** | `/api/ai/*` — requires your organization's own provider key (BYOK) | [AI Configuration →](../ai-capabilities/configuration) |
 | **Schedules** | `/api/schedules`, `PATCH /api/schedules/:id` (edit, pause/resume via `isActive`), `POST /api/schedules/:id/run-now` | [Scheduling →](../core-features/scheduling) |
-| **Projects** | `/api/projects`, `/api/projects/:id` (`DELETE` — admin, not the last project), `/api/projects/:id/env`, `/api/projects/:id/settings` | — |
+| **Projects** | `/api/projects`, `/api/projects/:id` (`DELETE` — admin, not the last project), `/api/projects/:id/env`, `/api/projects/:id/settings`, `/api/projects/:id/environments` | [Environments →](../core-features/environments#api) |
 | **Integrations** | `/api/integrations/:provider`, `/api/linear/issues`, `/api/monday/items` | — |
