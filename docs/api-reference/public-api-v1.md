@@ -121,6 +121,7 @@ Over the limit, the API answers `429` with a body such as:
 | GET | `/api/v1/failure-clusters` | Most frequent failure signatures. `projectId`, `days` (1–30), `limit`. Needs Root Cause Analysis |
 | GET | `/api/v1/quality/unstable-tests` | Tests that need attention: quarantined, scored D or F, or suspected regressions, with their Safe Auto-Quarantine metadata. `projectId` (required) |
 | GET | `/api/v1/quality/failing-test-context` | One failing test without the whole run: error, failing line, stack snippet, last step, report URL, the run it came from (`taskId`, `runName`, `groupName`) and stability context. `projectId` (required); one of `testId`, `testKey`, `testTitle` (alias `testName`) or `specFile`; `executionId` (alias `taskId`), `groupName`. Without a run id, the newest of the last 30 FAILED/UNSTABLE runs holding the test is used, so a failure in an earlier shard is found |
+| GET | `/api/v1/quality/failure-evidence` | The facts about one failed test for an independent investigation: error, requirement, comparable runs, related failures and ranked code changes, in at most about 2,500 tokens. No AI and no conclusion. `projectId`, `executionId` (alias `taskId`) and `testId` (all required). See [Failure Evidence](./failure-evidence.md) |
 | POST | `/api/v1/executions/{taskId}/analysis` | Root cause analysis of one failed test: diagnosis, classification with evidence, `diagnosis`, `contextUsed`, `sourceContext`, `performance`. Body: `testId` or `testTitle`, `forceRefresh`. Needs Root Cause Analysis and your organization's AI key; Developer or Admin key |
 | GET | `/api/v1/quality/stability-timeline` | Daily pass rate with the GitHub commits of the same window. `projectId` (required), `days` (`7`, `14` or `30`, default 14) |
 | GET | `/api/v1/projects/{projectId}/release-readiness` | [Release Readiness Gate](../guides/release-readiness-gate.md) verdict (`READY`, `REVIEW_REQUIRED`, `BLOCKED`) with its checks, evaluated runs and blocking failures. `branch`, `commit`, `environment`, `groupName` |
@@ -384,7 +385,7 @@ It reads stored data only: no AI tokens, no writes. Lists are capped at 20.
 |---|---|
 | `items[].analysis` | Errors, signatures, page context, attempts, quarantine state, open bugs, linked test case, `runError` |
 
-Nothing is deleted, no AI is called, and the default (`true`) is unchanged. To stay independent, also leave these for the comparison at the end: `/analysis`, `/investigations` and `/failure-clusters` (its `lastCorrelation` is an AI result). `/quality/failing-test-context` contains no AI diagnosis. Open bugs are written by people and can name a cause.
+Nothing is deleted, no AI is called, and the default (`true`) is unchanged. To stay independent, also leave these for the comparison at the end: `/analysis`, `/investigations` and `/failure-clusters` (its `lastCorrelation` is an AI result). `/quality/failing-test-context` and [`/quality/failure-evidence`](./failure-evidence.md) contain no AI diagnosis. Open bugs are written by people and can name a cause.
 
 `testIds` and `domSnapshot` are the locator context the Playwright reporter captured at the moment of failure, the input for repairing a broken locator.
 

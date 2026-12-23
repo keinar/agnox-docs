@@ -46,13 +46,14 @@ claude mcp add agnox \
   -- npx -y @agnox/mcp-server
 ```
 
-For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes 16 tools:
+For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes 19 tools, including:
 
 | Tool | Used for |
 |---|---|
 | `list_recent_executions` | Find the run to look at |
 | `get_execution_failures` | `testId`, error, spec file, failure signature, test key and page context (URL, test ids, DOM snapshot) of each failed test |
 | `get_failing_test_context` | One failing test with its failing line and stability context (main vs branch pass rate, what the newest runs show, regression suspicion) |
+| `get_failure_evidence` | The facts for finding the cause of one failure without AI: requirement, last clean pass, and the test and application changes since then ([Failure Evidence](../api-reference/failure-evidence.md)) |
 | `get_rca_analysis` | Root cause analysis of one failed test, classified as product regression, broken test, flaky, environment or test data, with the supporting, conflicting and missing evidence |
 | `get_stability_timeline` | Daily pass rate and the commits around each drop |
 | `get_area_quality_history` | Risk history of a file, folder or feature before you change it |
