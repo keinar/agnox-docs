@@ -87,6 +87,7 @@ The result lists concrete causes, the evidence for each, and suggested fixes. Wh
 - **Commit markers** on the timeline read from the App Repository when it's set. Otherwise they fall back to the **test repository**: the repository of the project's most recent GitHub CI run (local and GitLab-routed runs are ignored).
 - **Test code** (snippets for RCA and flaky analysis, and file history) always comes from the test repository.
 - It works in every [execution mode](./execution-modes), External CI included. Private repositories work with the **GitHub App** (installed on the repository's owner, with the repository selected) or a GitHub token with `contents: read` access. The App is tried first; when one can't read the repository, the other is. The same applies to the code that **Analyze** reads for a flaky test.
+- The same card has **Allow AI agents to read repository files**, off by default. See [Who can read what](../api-reference/failure-context.md#who-can-read-what).
 
 ---
 

@@ -45,7 +45,7 @@ There is no latest-run default and no search by title. Errors:
 
 Every role can read the stored evidence. Repository code (`sourceExcerpt` and `changes`) needs a **Developer** or **Admin** key, as for root cause analysis. With another key these parts are empty, and `missingEvidence` holds `SOURCE_ACCESS_DENIED`. API keys need the same plan as the rest of the [Public API](./public-api-v1.md#plans).
 
-Code is read with the credentials saved under **Settings → Connectors**: the GitHub App first, then the GitHub token. The repositories come from the run's CI context and the project's Run Settings. A request cannot name a repository or a commit.
+Code is read with the credentials saved under **Settings → Connectors**: the GitHub App first, then the GitHub token. The repositories come from the run's CI context and the project's Run Settings. A request cannot name a repository or a commit. Credential files, such as `.env` or private keys, are never returned; a changed one is only counted. Symbolic links are not followed. Test code can come from a cache of up to 24 hours, but only while GitHub still lets your organization read the repository.
 
 ## Where each part comes from
 
@@ -87,7 +87,7 @@ A run counts only if it **ended before the failing run started**. Later passes, 
 | `unchanged` | Both runs used the same commit |
 | `changed` | The commits differ, and the list of changed files is complete |
 | `no_file_changes` | The commits differ, but no file does |
-| `incomplete` | GitHub could not list everything: 300 files or more changed, or the newer commit does not contain the baseline commit. A file that is not listed may have changed |
+| `incomplete` | GitHub could not list everything: 300 files or more changed, or the newer commit does not contain the baseline commit. A file that is not listed may have changed. In the second case GitHub compares with an older common commit, so `changes` stays empty |
 | `unavailable` | Both commits are known, but the comparison could not be read |
 | `not_comparable` | A commit, the baseline or the repository is not known |
 
@@ -108,15 +108,16 @@ Changed hunks are ordered by exact overlap with the failure, without AI:
 | `route_overlap` | contain a page or request path of the failure |
 | `failure_path` | are in the test file, or in a file of the stack trace |
 | `path_overlap`, `domain_term` | share words with the test title or requirement, in the path or the lines |
-| `nearby_context` | are next to an unchanged line with such a selector or name |
+| `nearby_context` | are next to an unchanged line with such a selector or name, or hold a value that the test used just before it failed |
 | `numeric_value` | contain an expected or actual number of two digits or more. Too weak to outrank another reason |
 
-- A term counts less the more changed files contain it.
-- Lockfiles, minified and generated files rank far lower. Configuration files rank normally when they match directly.
+- A term counts less the more changed files contain it, and once when it is in the path and in the lines. A version named in the requirement, such as `v2`, counts only next to another word of the failure.
+- Lockfiles, minified and generated files rank far lower. Documentation and configuration files rank normally when they match directly, and lower when they only share words.
 - Equal scores are ordered by path, then position, so the same input always gives the same order.
+- A small change of application settings, such as a limit or a flag in a YAML file, ranks like code when it names at least two different things of the failure. Package manifests, tool settings, translations, test data and other data files do not. A setting that names two words by chance can therefore stand before code that shares fewer.
 - At most 8 hunks per repository are returned, and at most 2 without any overlap next to ones that have it.
 
-**Limitation:** a cause that shares no words with the failure, such as a style sheet or a database default, ranks low or is left out. `omittedFiles` says how many files were not shown.
+**Limitation:** a cause that shares no words with the failure, such as a style sheet or a database default, ranks low or is left out. `omittedFiles` says how many files were not shown, see [What is left out](#what-is-left-out).
 
 ## Token budget
 
@@ -126,9 +127,23 @@ The limit is for one copy. The MCP tool returns the answer as text and as `struc
 
 The estimate is computed locally, per character: letters 0.3, digits 0.6, other ASCII symbols 0.4, spaces 0.15, and 1 for anything else, such as Hebrew, Chinese or emoji. It is meant to be on the high side, but it is not the tokenizer of any model, so the real count differs.
 
-When something does not fit, the order of priority is: failure, requirement, product changes, test code and changes, history. Room that one part does not use goes to the others. Patches are only cut at whole lines, with a corrected `@@` header and `truncated: true`; a line over 400 characters ends in `…[line truncated]`. `EVIDENCE_TRUNCATED` names the parts that were cut in `reason`.
+When something does not fit, the order of priority is: failure, requirement, product changes, test code and changes, history. Room that one part does not use goes to the others. Patches are only cut at whole lines, with a corrected `@@` header and `truncated: true`, and a replacement is kept with both its removed and added lines or left out whole; a line over 400 characters ends in `…[line truncated]`. `EVIDENCE_TRUNCATED` names the parts that were cut in `reason`.
 
 Ids, commits, paths, branches and environments are never shortened. When very long ones leave no room, whole fields are left out in this order: `automation.testFile.path`, `failure.errorLocation`, `execution.environment`, `execution.branch`, `failure.file`. Each is then `null` (or absent) and named in `reason`, which tells it apart from a value the run did not report. The ids of the run, test and baseline are always complete.
+
+## What is left out
+
+A returned patch is not the whole comparison of its file, and `changes` is not every changed file:
+
+| Field | Meaning |
+|---|---|
+| `omittedFiles` | How many listed files are not in `changes` |
+| `omittedPreview` | Paths of the best ranked of them, when there is room left in the budget. Never a complete list, and absent when nothing fits |
+| `changes[].omittedHunks` | Further changed hunks of this file that are not shown, on the first entry of the file |
+| `changes[].truncated` | Lines of this hunk were left out |
+| `changes[].oversizedBlock` | The replacement is too large to show, so `patch` is empty. Holds its first and last line at `base` and `head` |
+
+[Failure Context](./failure-context.md) continues from here: every changed file, the diff of one file, or the lines of a file that did not change, at the same commits.
 
 ## Missing evidence
 
@@ -152,7 +167,7 @@ Each entry of `missingEvidence` has a stable `code`, an `area`, sometimes a `rea
 | `PRODUCT_REVISION_MISSING`, `PRODUCT_BASELINE_MISSING` | The run, or the baseline, did not report a full `applicationRevision` SHA |
 | `PRODUCT_COMPARISON_UNAVAILABLE` | GitHub did not serve the comparison |
 | `GITHUB_UNAVAILABLE`, `GITHUB_RATE_LIMITED` | A temporary GitHub problem. The stored evidence is still returned |
-| `COMPARISON_INCOMPLETE` | `file_limit`, `not_a_descendant`, or `patches_unavailable` (some changed lines were not sent by GitHub) |
+| `COMPARISON_INCOMPLETE` | `file_limit`, `not_a_descendant`, or `patches_unavailable` (GitHub did not send some changed lines, or a patch was too long). A change that may be half of a replacement is then left out |
 | `SOURCE_ACCESS_DENIED` | This key may not read repository code |
 | `REDACTION_UNAVAILABLE` | Redaction settings could not be read, so code and requirement are left out |
 | `EVIDENCE_TRUNCATED` | Something did not fit the budget |

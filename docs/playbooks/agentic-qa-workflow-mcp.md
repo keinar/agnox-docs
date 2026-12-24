@@ -46,7 +46,7 @@ claude mcp add agnox \
   -- npx -y @agnox/mcp-server
 ```
 
-For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes 19 tools, including:
+For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the [MCP Server guide](../developer-tools/mcp-server.md#quickstart). The server exposes 20 tools, including:
 
 | Tool | Used for |
 |---|---|
@@ -54,6 +54,7 @@ For Cursor, Windsurf and Claude Desktop, use the `mcpServers` block shown in the
 | `get_execution_failures` | `testId`, error, spec file, failure signature, test key and page context (URL, test ids, DOM snapshot) of each failed test |
 | `get_failing_test_context` | One failing test with its failing line and stability context (main vs branch pass rate, what the newest runs show, regression suspicion) |
 | `get_failure_evidence` | The facts for finding the cause of one failure without AI: requirement, last clean pass, and the test and application changes since then ([Failure Evidence](../api-reference/failure-evidence.md)) |
+| `inspect_failure_context` | What that evidence leaves out, at the same commits: every changed file, the diff of one file, or a file that did not change ([Failure Context](../api-reference/failure-context.md)) |
 | `get_rca_analysis` | Root cause analysis of one failed test, classified as product regression, broken test, flaky, environment or test data, with the supporting, conflicting and missing evidence |
 | `get_stability_timeline` | Daily pass rate and the commits around each drop |
 | `get_area_quality_history` | Risk history of a file, folder or feature before you change it |

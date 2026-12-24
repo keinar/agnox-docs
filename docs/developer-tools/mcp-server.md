@@ -18,7 +18,7 @@ sidebar_position: 1
 
 The package also ships the [Agnox Quality skill](#agnox-quality-skill): a ready-made workflow and set of guardrails for Claude Code, Cursor and Codex.
 
-The server exposes **19 tools**. To check the latest published package version, run `npm view @agnox/mcp-server version`. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check), [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr), [`smart-pr`](./cli.md#agnox-smart-pr) and [`digest`](./cli.md#agnox-digest) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
+The server exposes **20 tools**. To check the latest published package version, run `npm view @agnox/mcp-server version`. The server talks only to the [Public API v1](../api-reference/public-api-v1.md). It has no runtime dependencies and needs **Node.js 20 or later**. It serves both the `initialize`-based MCP versions (`2025-11-25` and earlier) and the stateless `2026-07-28` version on the same process; see [Protocol details](#protocol-details). The same package also ships the [`agnox` CLI](./cli.md), whose [`report upload`](../integrations/report-ingestion.md), [`gate check`](../guides/release-readiness-gate.md#ci-agnox-gate-check), [`audit pr`](../guides/pr-test-auditor.md#cli-agnox-audit-pr), [`smart-pr`](./cli.md#agnox-smart-pr) and [`digest`](./cli.md#agnox-digest) commands bring the same data to CI; `agnox <command> --help` lists the options of each.
 
 ---
 
@@ -64,7 +64,7 @@ The dashboard's **Get started in 60 seconds** card shows the same command with `
 It finishes with a summary like this:
 
 ```text
-Agnox is connected — 19 MCP tools verified.
+Agnox is connected — 20 MCP tools verified.
   Files:     .mcp.json, CLAUDE.md (no API key inside; commit them)
   Try it:    ask your agent "Why did the latest Agnox run fail, and how do I fix it?"
   Teammates: after git pull, run  npx -y @agnox/mcp-server@latest login
@@ -89,7 +89,7 @@ npx -y @agnox/mcp-server@latest doctor
 It checks the API key, project access and the MCP config files, then starts the server and runs a live handshake: it negotiates `2025-11-25` with `initialize`, lists the tools, and probes `server/discover` for the stateless versions. A healthy result looks like this:
 
 ```text
-  PASS  MCP handshake: initialize + tools/list OK, 19 tools (protocol 2025-11-25; stateless 2026-07-28)
+  PASS  MCP handshake: initialize + tools/list OK, 20 tools (protocol 2025-11-25; stateless 2026-07-28)
 ```
 
 A server older than 2.6.0 does not answer `server/discover`; `doctor` treats the probe as optional and leaves out the `stateless` note.
@@ -153,7 +153,7 @@ Commit a `.mcp.json` at the repository root. Claude Code reads it, and so do VS 
 }
 ```
 
-Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 19 tools are listed.
+Don't add a `tools` property here; it isn't part of this file's schema. Run `/mcp` inside Claude Code to confirm that `agnox` is connected and its 20 tools are listed.
 
 To add the server only for yourself instead of the repository:
 
@@ -287,6 +287,7 @@ Use the same `mcpServers` block in `~/.codeium/windsurf/mcp_config.json`.
 | `get_execution_failures` | Read | The failed tests of one run: `testId` (pass it to the next three tools: a title can match several tests), name, spec file, error, failure signature, test key, linked test case, and the page context at failure (URL, title, console and network errors, test ids, DOM snapshot). Also the run's recorded `investigations` (see `record_investigation`), left out against an Agnox version without them. A run that ended in `ERROR`, or `FAILED` without a single test result (an import or collection crash), carries `runError`: the stored error, the exit code and the redacted end of the run output. With `includeAnalysis: false`, the saved AI diagnoses and the recorded investigations are left out (see [Investigate independently](#investigate-independently)). | `taskId` (required), `includeAnalysis?` (default `true`) |
 | `get_failing_test_context` | Read | One failing test without the whole run: error, failing `line` with its `lineSource` (`reported` or `stack`; `null` when unknown), a short stack snippet, the last `test.step()` reached, spec file, report URL, the run it came from (`taskId`, `runName`, `groupName`), and stability context (grade, main-branch vs current-branch pass rate, what the newest comparable runs show (`history`), and whether it looks like a regression or a known flake). A title that matches several failed tests is refused with their `testId`s. Without a run id, the project's last 30 failed runs that hold the test are searched (optionally one `groupName`), so a test that failed in an earlier shard of a sharded pipeline is found, not only in the newest failed run. | One of `testId?`, `testKey?`, `testTitle?` (alias `testName`) or `specFile?`; `executionId?` (alias `taskId`), `groupName?`, `projectId?` |
 | `get_failure_evidence` | Read | The [facts about one failed test](../api-reference/failure-evidence.md) for finding the cause yourself, in at most about 2,500 tokens: error with expected and actual values, linked requirement, comparable earlier runs with the last clean pass, related failures of the run, test code, and the test and application changes since that pass, best overlap first. Use it instead of `get_failing_test_context` to investigate a cause; use that tool for a quick look, to find a test without knowing its run, or for stability and linked bugs. No root cause, verdict or fix. No AI tokens. | `executionId` (or `taskId`) and `testId` (required), `projectId?` |
+| `inspect_failure_context` | Read | The [repositories of one failed test](../api-reference/failure-context.md) at the commits it was tested with, for what `get_failure_evidence` leaves out. `list_changes`: every changed file; `get_diff`: the difference of one file; `read_file`: lines of any text file, changed or not, at `base` (last clean pass) or `head` (failing run). Agnox picks the repositories and commits; an owner, branch or commit cannot be given. Needs a Developer or Admin key; `read_file` also needs [a project setting](../api-reference/failure-context.md#who-can-read-what) that an admin turns on. No AI tokens. | `executionId` (or `taskId`), `testId`, `repository` (`product` or `automation`) and `action` (required); `path?`, `revision?`, `startLine?`, `endLine?`, `cursor?`, `baselineExecutionId?`, `projectId?` |
 | `list_failure_clusters` | Read | The most frequent failure signatures across recent runs: how many runs and tests each one hit, plus a sample error. Tells one systemic problem apart from many separate bugs. Needs the Root Cause Analysis feature. | `projectId?`, `environment?`, `days?` (1–30, default 14) |
 | `get_rca_analysis` | Write (AI) | Root cause analysis of one failed test: the diagnosis (`rootCause`, `suggestedFix`), a `classification` (`likely_product_regression`, `likely_broken_test`, `likely_flaky`, `likely_environment`, `likely_test_data` or `unknown`) that reconciles it with the stored signals, its `evidence`, `diagnosis` (`agreement`, supporting, conflicting and missing evidence, `recommendedAction`, `preserveAssertion` (always `true`), `humanReviewRecommended`, and `fixWithheld`: why `suggestedFix` is a fixed safe text instead of the AI's suggestion), `provenance` (when the AI answered and what changed since), `contextUsed` (repository, file and commit SHAs, or `githubSkippedReason` when no test code was read), and `sourceContext`: the size-capped failing test code around the failing line, the test and application changes since the last pass, the linked test case and the last 6 runs, exactly what the diagnosis saw, redacted, and `performance` (lookup and generation times). Cached diagnoses cost no AI tokens (`cached: true`) and return the same `sourceContext`; otherwise, or with `forceRefresh`, it calls your organization's AI model and saves the result. The tool waits up to 130 seconds for a new diagnosis. Needs Root Cause Analysis and your organization's AI key. | `taskId` (required), `testId?` or `testTitle?`, `forceRefresh?` |
 | `get_stability_timeline` | Read | Daily pass rate over 7, 14 or 30 days with the GitHub commits of the same window, plus `drops`: days whose pass rate fell 10 points or more, each with the commits around it. No AI tokens. | `projectId?`, `environment?`, `days?` (`7`, `14` or `30`, default 14) |
@@ -359,9 +360,10 @@ The assistant reports a likely product regression with those commits instead of 
 
 1. `get_execution_failures` with `{ "taskId": "run-k3j2", "includeAnalysis": false }` returns the failures without `items[].analysis` and without the recorded `investigations`; the answer carries `analysisExcluded: true`. Errors, page context, quarantine state and open bugs stay.
 2. `get_failure_evidence` with `{ "executionId": "run-k3j2", "testId": "t1" }` returns the requirement, the last clean pass and what changed in the test and application code since then. It contains no AI diagnosis; `missingEvidence` says what Agnox could not find or read. See [Failure Evidence](../api-reference/failure-evidence.md).
-3. Once the assistant has its own conclusion, it calls `get_rca_analysis`, `list_investigations` and `list_failure_clusters` to compare. These return earlier conclusions, so they come last.
+3. If something is still open, `inspect_failure_context` with `{ "executionId": "run-k3j2", "testId": "t1", "repository": "product", "action": "get_diff", "path": "src/checkout/total.ts" }` reads a file that the evidence left out, at the same commits. No local checkout is needed. See [Failure Context](../api-reference/failure-context.md).
+4. Once the assistant has its own conclusion, it calls `get_rca_analysis`, `list_investigations` and `list_failure_clusters` to compare. These return earlier conclusions, so they come last.
 
-No data is deleted and no AI tokens are spent by step 1 or 2.
+No data is deleted and no AI tokens are spent by steps 1 to 3.
 
 ### Check an area before changing it
 
