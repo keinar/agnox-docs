@@ -6,7 +6,7 @@ sidebar_position: 7
 
 # Jira Integration
 
-Connect Agnox to Jira Cloud to create tickets from failed runs, whether they were hosted runs, Playwright reporter runs or JUnit/Allure uploads. Each ticket gets a readable title, the run's metadata, a cleaned-up error and a link back to the Investigation Hub.
+Connect Agnox to Jira Cloud to create tickets from failed tests, whether they ran in hosted runs, Playwright reporter runs or JUnit/Allure uploads. Each ticket gets a readable title, the test's and run's metadata, a cleaned-up error and a link back to the Investigation Hub.
 
 :::info Secrets are encrypted
 Your Jira API token is stored encrypted with AES-256-GCM and is never returned in API responses or logs.
@@ -18,13 +18,13 @@ Your Jira API token is stored encrypted with AES-256-GCM and is never returned i
 
 | Feature | Description |
 |---------|-------------|
-| **Manual ticket creation** | Create a Jira issue from any failed run in the Investigation Hub drawer or the Executions list |
-| **Readable defaults** | Title `Failed run: <run name>` (falls back to the run group, then the run ID); description with run, group, run ID, status, environment (including `qa`), source, base URL, start time, the error and the end of the log |
+| **Manual ticket creation** | Create a Jira issue from any failed test, on its card in the run drawer's **Tests** tab |
+| **Readable defaults** | Title `Failed test: <test title>`; description with the test, its file, result and attempts, environment, base URL, commit, CI job, run, artifacts and the test's error |
 | **Rich formatting** | Descriptions are written in Markdown (headings, `-` lists, numbered lists, ```` ``` ```` code blocks, `**bold**`, links) and sent to Jira as structured **Atlassian Document Format** (REST API v3) |
 | **Clean text** | ANSI colour codes are stripped and secrets (tokens, passwords, `Authorization` headers, JWTs…) are redacted in the modal and again on the server when the ticket is sent |
 | **AI pre-fill** | The Auto Bug modal generates a title and description you can review before submitting |
 | **Project, issue type, assignee and custom fields** | Pickers load from your Jira project; required custom fields are shown in the modal |
-| **Bidirectional link** | The Jira issue key and URL are stored on the run (`jiraTickets[]`) |
+| **Bidirectional link** | The Jira issue key and URL are linked to the failed test and to its test case's **Bugs** tab |
 | **Test Connection** | Checks the stored credentials against `GET /rest/api/3/myself` |
 
 Standard fields (`summary`, `description`, `project`, `issuetype`, `assignee`, `priority`, `labels`, …) cannot be overridden through custom fields. Agnox does not map priorities.
@@ -72,23 +72,23 @@ The project and issue type are chosen in the ticket modal, not in settings.
 
 ### From the Investigation Hub
 
-1. Open a `FAILED`, `ERROR` or `UNSTABLE` run.
-2. Click the **Jira** button in the drawer toolbar.
+1. Open a run and its **Tests** tab.
+2. Click **Create Jira Ticket** on the failed test.
 3. Pick the project, issue type and (optionally) an assignee. The modal is pre-filled with:
-   - **Summary**: `Failed run: <run name>`
-   - **Description**: the run's metadata, error and log snippet in Markdown. The Docker image is listed only for hosted runs.
+   - **Summary**: `Failed test: <test title>`
+   - **Description**: that test's and the run's metadata and the test's error, in Markdown.
 4. Edit and click **Create Ticket**.
 
-If the run already has linked Jira tickets, the modal opens on that list first; click **Create Another Ticket** to file a new one. Jira, Linear and Monday.com share the same issue-tracker modal.
+If the test already has linked Jira tickets, the modal opens on that list first; click **Create Another Ticket** to file a new one. Jira, Linear and Monday.com share the same issue-tracker modal.
 
 ### From the AI Auto Bug Modal
 
 The ✨ **Auto Bug** button appears only when AI is enabled for your organization (your own AI API key in **Settings → AI Models**).
 
-1. In the execution drawer, click the ✨ **Auto Bug** button.
+1. On the failed test in the run drawer's **Tests** tab, click ✨ **Auto Bug**.
 2. Agnox generates a bug report: severity, steps to reproduce, expected and actual behaviour, suggested code changes and the root cause analysis.
 3. Click **Submit to Jira**. The modal opens with that content (and the run's metadata) already in place.
-4. Confirm and submit. The Jira issue key (e.g. `QA-123`) is saved to the run.
+4. Confirm and submit. The Jira issue key (e.g. `QA-123`) is linked to the test.
 
 ---
 

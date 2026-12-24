@@ -302,10 +302,13 @@ Fields for the per-item form of the Create Item modal: the writable columns and 
     "groups": [{ "id": "topics", "title": "Bugs" }],
     "assignees": [{ "id": 123, "name": "Dana Levi", "kind": "person", "email": "dana@example.com" }],
     "defaultGroupId": "topics",
-    "defaultColumnValues": { "status": { "label": "Bug" } }
+    "defaultColumnValues": { "status": { "label": "Bug" } },
+    "descriptionTarget": { "kind": "column", "columnId": "long_text_1", "title": "Description", "columnKind": "long_text", "maxLength": 2000 }
   }
 }
 ```
+
+`descriptionTarget` is where an item's description goes: a `long_text`, `text` or `doc` column, or `{ "kind": "update", "reason": "no-column" | "configured" }`.
 
 `assignees` are the people and teams for `people` columns; empty when the board has no such column or the token may not list them.
 
@@ -315,7 +318,7 @@ Fields for the per-item form of the Create Item modal: the writable columns and 
 
 ## POST `/api/monday/items`
 
-Create a Monday.com board item from an execution.
+Create a Monday.com board item from a failed test, or from a whole execution.
 
 **Auth:** Admin, Developer
 
@@ -324,12 +327,15 @@ Create a Monday.com board item from an execution.
 ```json
 {
   "executionId": "execution-task-id",
+  "testId": "a1b2c3",
   "title": "Login test fails on staging",
-  "description": "Markdown description, posted as an update",
+  "description": "Markdown description, written to the board's Description column",
   "groupId": "new_group12345",
   "columnValues": { "status": { "label": "Regression" }, "text_env": null }
 }
 ```
+
+`testId`, `testKey` or `testName` names the failed test the item is for (`404` when it is not in the run; nothing is created). `testCaseId` is optional: by default the test case tracking the test gets the bug. Without a test the item is linked to the whole execution. `POST /api/jira/tickets` and `POST /api/linear/issues` take the same fields.
 
 `groupId` and `columnValues` are optional. `columnValues` is merged over the saved default column values (its keys win; `null` drops a default for this item) and follows the same rules (JSON object keyed by column ID, 16 KB at most after merging).
 
@@ -345,7 +351,7 @@ Create a Monday.com board item from an execution.
 }
 ```
 
-`url` is the workspace link to the item; it is omitted when Monday.com returns none and the account slug cannot be read. `warning` is added when the item was created but its description could not be posted. The item ID and URL are linked to the execution and shown in its details.
+`url` is the workspace link to the item; it is omitted when Monday.com returns none and the account slug cannot be read. `warning` is added when the item was created but its description could not be written or was shortened (then with `descriptionIncomplete: true`). For a test, `externalIssues` lists the execution's bugs and `testCaseId` the test case the bug was added to.
 
 ---
 

@@ -6,10 +6,10 @@ sidebar_position: 8
 
 # Linear Integration
 
-Connect Agnox to Linear to create issues from failed runs, whether they were hosted runs, Playwright reporter runs or JUnit/Allure uploads. You can create them by hand from the Investigation Hub or from the AI Auto Bug modal.
+Connect Agnox to Linear to create issues from failed tests, whether they ran in hosted runs, Playwright reporter runs or JUnit/Allure uploads. You can create them by hand from the Investigation Hub or from the AI Auto Bug modal.
 
 :::info Bidirectional traceability
-When a Linear issue is created from a run, its identifier and URL are stored in `execution.linearIssues[]`, so you can go from the run to the issue and back.
+When a Linear issue is created from a failed test, its identifier and URL are linked to that test and to its test case's **Bugs** tab, so you can go from the test to the issue and back.
 :::
 
 ---
@@ -18,12 +18,12 @@ When a Linear issue is created from a run, its identifier and URL are stored in 
 
 | Feature | Description |
 |---------|-------------|
-| **Manual issue creation** | Create a Linear issue from any failed run in the Investigation Hub drawer or the Executions list |
-| **Readable defaults** | Title `Failed run: <run name>` (falls back to the run group, then the run ID); Markdown description with run, group, run ID, status, environment (including `qa`), source, the error and the end of the log |
+| **Manual issue creation** | Create a Linear issue from any failed test, on its card in the run drawer's **Tests** tab |
+| **Readable defaults** | Title `Failed test: <test title>`; Markdown description with the test, its file, result and attempts, environment, commit, CI job, run, artifacts and the test's error |
 | **Clean text** | ANSI colour codes stripped and secrets redacted in the modal and again on the server |
 | **AI-assisted bug reports** | Pre-fill the title and description from the Auto Bug modal |
 | **Team and project routing** | Issues are created in the configured team and, optionally, a project |
-| **Execution linkage** | Issue identifier and URL persisted on the run (`linearIssues[]`) |
+| **Test linkage** | Issue identifier and URL linked to the failed test and its test case |
 | **Test Connection** | Checks the API key can see the configured team (and project) |
 
 ---
@@ -76,20 +76,20 @@ For team environments, create a dedicated Linear bot user and generate the key u
 
 ### From the Investigation Hub
 
-1. Open a `FAILED`, `ERROR` or `UNSTABLE` run.
-2. Click the **Linear** button in the drawer toolbar.
-3. The modal is pre-filled with `Failed run: <run name>` and a Markdown run report. The Docker image is listed only for hosted runs.
+1. Open a run and its **Tests** tab.
+2. Click **Create Linear Issue** on the failed test.
+3. The modal is pre-filled with `Failed test: <test title>` and a Markdown report of that failure.
 4. Edit as needed and click **Create Issue**.
 
-If the run already has linked Linear issues, the modal opens on that list first; click **Create Another Issue** to file a new one. Jira, Linear and Monday.com share the same issue-tracker modal.
+If the test already has linked Linear issues, the modal opens on that list first; click **Create Another Issue** to file a new one. Jira, Linear and Monday.com share the same issue-tracker modal.
 
 ### From the AI Auto Bug Modal
 
 The ✨ **Auto Bug** button appears only when AI is enabled for your organization (your own AI API key in **Settings → AI Models**).
 
-1. Run **Auto Bug** on a failed run (✨ icon in the execution drawer).
+1. Click ✨ **Auto Bug** on a failed test in the run drawer's **Tests** tab.
 2. Review the AI-generated report.
-3. Click **Submit to Linear**. The issue is created and its URL saved back to the run.
+3. Click **Submit to Linear**. The issue is created and its URL linked to the test.
 
 ---
 

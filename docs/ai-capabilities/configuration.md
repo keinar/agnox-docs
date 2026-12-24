@@ -40,7 +40,7 @@ All AI features are **off by default** (opt-in model). Enable them individually 
 | Feature | Feature Flag | Where to Use |
 |---------|-------------|--------------|
 | Root Cause Analysis | `rootCauseAnalysis` | Execution drawer (failed runs), Failure Clusters on the Stability page |
-| Auto-Bug Generator | `autoBugGeneration` | Investigation Hub drawer |
+| Auto-Bug Generator | `autoBugGeneration` | Failed tests in the Investigation Hub drawer |
 | Flakiness Detective | `flakinessDetective` | AI analysis on the Stability page (the page itself is always available) |
 | Smart Test Optimizer | `testOptimizer` | Bulk Actions bar in Test Cases |
 | Smart PR Routing | `prRouting` | Run Settings toggle; push webhook, `POST /api/v1/smart-pr`, `agnox smart-pr`, `trigger_smart_pr` MCP tool |
